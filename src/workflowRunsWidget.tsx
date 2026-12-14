@@ -3,14 +3,12 @@ import { JupyterFrontEnd } from '@jupyterlab/application';
 import { ReactWidget } from '@jupyterlab/apputils';
 import { Message } from '@lumino/messaging';
 
-import { IArgoWorkflowRun } from './naavre-common/types/NaaVRECatalogue/WorkflowRuns';
 import { ISettings, SettingsContext } from './settings';
-import { WorkflowRunsModel } from './components/workflowRuns/WorkflowRunsModel';
 import { WorkflowRunsSideBar } from './components/workflowRuns/WorkflowRunsSideBar';
 import { workflowRunsIcon } from './icons';
 
 export interface IWorkflowRunsPanel {
-  addRun(run: IArgoWorkflowRun): void;
+  reload(): void;
   activateWidget(): void;
 }
 
@@ -18,9 +16,9 @@ export class WorkflowRunsWidget
   extends ReactWidget
   implements IWorkflowRunsPanel
 {
-  readonly model = new WorkflowRunsModel();
   private _settings: ISettings = {};
   private _shown = false;
+  private _refreshKey = 0;
   private _shell: JupyterFrontEnd.IShell;
 
   constructor(shell: JupyterFrontEnd.IShell) {
@@ -34,12 +32,7 @@ export class WorkflowRunsWidget
 
   updateSettings(settings: Partial<ISettings>) {
     this._settings = { ...this._settings, ...settings };
-    this._maybeFetch();
     this.update();
-  }
-
-  addRun(run: IArgoWorkflowRun) {
-    this.model.addRun(run);
   }
 
   activateWidget() {
@@ -47,32 +40,25 @@ export class WorkflowRunsWidget
   }
 
   reload() {
-    this.model.fetch(this._settings);
-  }
-
-  private _maybeFetch() {
-    if (
-      this._shown &&
-      !this.model.fetched &&
-      this._settings.catalogueServiceUrl
-    ) {
-      this.reload();
-    }
+    this._refreshKey += 1;
+    this.update();
   }
 
   protected onAfterShow(msg: Message): void {
     super.onAfterShow(msg);
-    this._shown = true;
-    this._maybeFetch();
+    if (!this._shown) {
+      this._shown = true;
+      this.update();
+    }
   }
 
   render() {
+    if (!this._shown || !this._settings.catalogueServiceUrl) {
+      return null;
+    }
     return (
       <SettingsContext.Provider value={this._settings}>
-        <WorkflowRunsSideBar
-          model={this.model}
-          onReload={() => this.reload()}
-        />
+        <WorkflowRunsSideBar key={this._refreshKey} />
       </SettingsContext.Provider>
     );
   }

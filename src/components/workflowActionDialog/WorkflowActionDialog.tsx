@@ -2,9 +2,10 @@ import React, { ChangeEvent, useContext, useEffect, useState } from 'react';
 import AutoModeIcon from '@mui/icons-material/AutoMode';
 import Button from '@mui/material/Button';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import { green, grey } from '@mui/material/colors';
+import { green, grey, orange } from '@mui/material/colors';
 import { ThemeProvider } from '@mui/material/styles';
 import { stringify } from 'yaml';
 
@@ -19,21 +20,11 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import Alert from '@mui/material/Alert';
-import {
-  getChartParam,
-  IChart,
-  INormalizedChart,
-  normalizeChart
-} from '../../utils/chart';
+import { getChartParam, IChart, normalizeChart } from '../../utils/chart';
 import { JupyterContext } from '../../jupyter-context';
 import { PathExt } from '@jupyterlab/coreutils';
-import { ISettings, SettingsContext } from '../../settings';
-import { Notification } from '@jupyterlab/apputils';
+import { SettingsContext } from '../../settings';
 import { addArgoWorkflowRunToCatalogue } from '../../utils/catalog';
-import {
-  IArgoWorkflowRun,
-  IWorkflowRunParameter
-} from '../../naavre-common/types/NaaVRECatalogue/WorkflowRuns';
 
 const ignoredParams = ['param_max_branches'];
 
@@ -84,48 +75,6 @@ function getWorkflowActionRoute(action: WorkflowAction) {
   }
 }
 
-async function addRunToCatalogue(args: {
-  chart: INormalizedChart;
-  title: string;
-  runUrl: string;
-  parameters: Array<IWorkflowRunParameter>;
-  settings: ISettings;
-}): Promise<IArgoWorkflowRun | null> {
-  if (!args.settings.catalogueServiceUrl) {
-    return null;
-  }
-  try {
-    return await addArgoWorkflowRunToCatalogue(args);
-  } catch (error) {
-    const msg = `Could not add workflow run to the catalogue: ${error}`;
-    console.error(msg);
-    Notification.warning(msg, {
-      autoClose: 5000
-    });
-    return null;
-  }
-}
-
-/** Fallback local run for when addRunToCatalogue fails  */
-function localRun(args: {
-  runUrl: string;
-  parameters: Array<IWorkflowRunParameter>;
-  settings: ISettings;
-}): IArgoWorkflowRun {
-  return {
-    url: '',
-    title: args.runUrl.split('/').at(-1) || args.runUrl,
-    created: new Date().toISOString(),
-    virtual_lab: args.settings.virtualLab,
-    workflow_file: '',
-    parameters: args.parameters,
-    run_url: args.runUrl,
-    phase: '',
-    progress: '',
-    nodes: {}
-  };
-}
-
 export function WorkflowActionDialog({
   open,
   onClose,
@@ -174,6 +123,7 @@ function WorkflowActionDialogContent({
   const [submittedWorkflow, setSubmittedWorkflow] =
     useState<SubmitWorkflowResponse | null>(null);
   const [exportedWorkflow, setExportedWorkflow] = useState<string | null>(null);
+  const [catalogueError, setCatalogueError] = useState<boolean>(false);
 
   const setParam = (name: string, value: IParamFormValue) => {
     setParams(prevState => ({ ...prevState, [name]: value }));
@@ -347,16 +297,23 @@ function WorkflowActionDialogContent({
         if (action === 'run') {
           setSubmittedWorkflow(data);
           if (!isCron) {
-            const runArgs = {
-              chart: normalizedChart,
-              title: baseName,
-              runUrl: data.run_url,
-              parameters: paramsPayload,
-              settings: settings,
-              phase: 'Pending'
-            };
-            const run = (await addRunToCatalogue(runArgs)) || localRun(runArgs);
-            workflowRuns?.addRun(run);
+            try {
+              await addArgoWorkflowRunToCatalogue({
+                chart: normalizedChart,
+                title: baseName,
+                runUrl: data.run_url,
+                parameters: paramsPayload,
+                settings: settings,
+                phase: 'Pending'
+              });
+            } catch (error) {
+              console.error(
+                `Could not add workflow run to the catalogue: ${error}`
+              );
+              setCatalogueError(true);
+              return;
+            }
+            workflowRuns?.reload();
             workflowRuns?.activateWidget();
           }
         } else if (action === 'export') {
@@ -394,16 +351,25 @@ function WorkflowActionDialogContent({
                 flexDirection: 'column'
               }}
             >
-              <CheckCircleOutlineIcon
-                fontSize="large"
-                sx={{ color: green[500] }}
-              />
+              {catalogueError ? (
+                <WarningAmberIcon
+                  fontSize="large"
+                  sx={{ color: orange[500] }}
+                />
+              ) : (
+                <CheckCircleOutlineIcon
+                  fontSize="large"
+                  sx={{ color: green[500] }}
+                />
+              )}
               {submittedWorkflow && (
                 <>
-                  <p style={{ fontSize: 'large' }}>
-                    {isCron
-                      ? 'Recurring workflow scheduled'
-                      : 'Workflow submitted'}
+                  <p style={{ fontSize: 'large', textAlign: 'center' }}>
+                    {catalogueError
+                      ? 'The workflow was successfully submitted but could not be added to the catalogue.'
+                      : isCron
+                        ? 'Recurring workflow scheduled'
+                        : 'Workflow submitted'}
                   </p>
                   <p style={{ fontSize: 'medium' }}>
                     <a

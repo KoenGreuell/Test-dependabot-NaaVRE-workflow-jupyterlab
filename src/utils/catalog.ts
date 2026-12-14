@@ -381,29 +381,6 @@ export async function addArgoWorkflowRunToCatalogue({
   return JSON.parse(resp.content);
 }
 
-/** List the user's Argo workflow runs */
-// TODO: this must be paginated
-export async function fetchArgoWorkflowRunsFromCatalogue(
-  settings: ISettings
-): Promise<Array<IArgoWorkflowRun>> {
-  if (!settings.catalogueServiceUrl) {
-    throw Error('Catalogue service URL is not configured');
-  }
-  const searchParams = new URLSearchParams({
-    ordering: '-created',
-    shared_with_me: 'false',
-    page_size: '100'
-  });
-  if (settings.virtualLab) {
-    searchParams.set('virtual_lab', settings.virtualLab);
-  }
-  const runs = await fetchListFromCatalogue<IArgoWorkflowRun>(
-    `${settings.catalogueServiceUrl}/workflow-runs/argo/?${searchParams}`,
-    true
-  );
-  return runs.results;
-}
-
 /** Update the status of an Argo workflow run in the catalogue */
 export async function updateArgoWorkflowRunStatusInCatalogue(
   catalogueRunUrl: string,

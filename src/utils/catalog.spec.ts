@@ -5,7 +5,6 @@ import { NaaVREExternalService } from '@naavre/communicator-jupyterlab';
 import {
   addArgoWorkflowRunToCatalogue,
   base64ToBase64url,
-  fetchArgoWorkflowRunsFromCatalogue,
   getPageNumberAndCount,
   isCellNameAvailable,
   serializeWorkflowFile,
@@ -451,45 +450,6 @@ describe('addArgoWorkflowRunToCatalogue', () => {
       'Upload failed: 400 Bad Request'
     );
     expect(mockExternalService).toHaveBeenCalledTimes(2);
-  });
-});
-
-// TODO: this must be updated when the functions stops getting all pages
-describe('fetchArgoWorkflowRunsFromCatalogue', () => {
-  beforeEach(() => {
-    mockExternalService.mockReset();
-  });
-
-  test("lists the user's runs in the virtual lab, newest first", async () => {
-    mockExternalService
-      .mockResolvedValueOnce(
-        jsonResponse(200, {
-          count: 2,
-          next: 'https://catalogue.example/workflow-runs/argo/?page=2',
-          previous: null,
-          results: [{ url: 'r1' }]
-        })
-      )
-      .mockResolvedValueOnce(
-        jsonResponse(200, {
-          count: 2,
-          next: null,
-          previous: 'https://catalogue.example/workflow-runs/argo/',
-          results: [{ url: 'r2' }]
-        })
-      );
-
-    const runs = await fetchArgoWorkflowRunsFromCatalogue({
-      catalogueServiceUrl: 'https://catalogue.example',
-      virtualLab: 'test-lab'
-    });
-
-    expect(runs).toEqual([{ url: 'r1' }, { url: 'r2' }]);
-    const url = new URL(mockExternalService.mock.calls[0][1]);
-    expect(url.pathname).toEqual('/workflow-runs/argo/');
-    expect(url.searchParams.get('ordering')).toEqual('-created');
-    expect(url.searchParams.get('shared_with_me')).toEqual('false');
-    expect(url.searchParams.get('virtual_lab')).toEqual('test-lab');
   });
 });
 
