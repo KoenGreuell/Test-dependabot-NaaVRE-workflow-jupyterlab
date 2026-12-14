@@ -15,15 +15,25 @@ import {
 import { NaaVREExternalService } from '@naavre/communicator-jupyterlab';
 import { theme } from '../../Theme';
 import WorkflowRepeatPicker from '../WorkflowRepeatPicker';
-import { runWorkflowNotification } from './runWorkflowNotification';
 import DialogTitle from '@mui/material/DialogTitle';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import Alert from '@mui/material/Alert';
-import { getChartParam, IChart } from '../../utils/chart';
+import {
+  getChartParam,
+  IChart,
+  INormalizedChart,
+  normalizeChart
+} from '../../utils/chart';
 import { JupyterContext } from '../../jupyter-context';
 import { PathExt } from '@jupyterlab/coreutils';
-import { SettingsContext } from '../../settings';
+import { ISettings, SettingsContext } from '../../settings';
+import { Notification } from '@jupyterlab/apputils';
+import { addArgoWorkflowRunToCatalogue } from '../../utils/catalog';
+import {
+  IArgoWorkflowRun,
+  IWorkflowRunParameter
+} from '../../naavre-common/types/NaaVRECatalogue/WorkflowRuns';
 
 const ignoredParams = ['param_max_branches'];
 
@@ -74,6 +84,48 @@ function getWorkflowActionRoute(action: WorkflowAction) {
   }
 }
 
+async function addRunToCatalogue(args: {
+  chart: INormalizedChart;
+  title: string;
+  runUrl: string;
+  parameters: Array<IWorkflowRunParameter>;
+  settings: ISettings;
+}): Promise<IArgoWorkflowRun | null> {
+  if (!args.settings.catalogueServiceUrl) {
+    return null;
+  }
+  try {
+    return await addArgoWorkflowRunToCatalogue(args);
+  } catch (error) {
+    const msg = `Could not add workflow run to the catalogue: ${error}`;
+    console.error(msg);
+    Notification.warning(msg, {
+      autoClose: 5000
+    });
+    return null;
+  }
+}
+
+/** Fallback local run for when addRunToCatalogue fails  */
+function localRun(args: {
+  runUrl: string;
+  parameters: Array<IWorkflowRunParameter>;
+  settings: ISettings;
+}): IArgoWorkflowRun {
+  return {
+    url: '',
+    title: args.runUrl.split('/').at(-1) || args.runUrl,
+    created: new Date().toISOString(),
+    virtual_lab: args.settings.virtualLab,
+    workflow_file: '',
+    parameters: args.parameters,
+    run_url: args.runUrl,
+    phase: '',
+    progress: '',
+    nodes: {}
+  };
+}
+
 export function WorkflowActionDialog({
   open,
   onClose,
@@ -111,7 +163,7 @@ function WorkflowActionDialogContent({
   chart: IChart;
 }) {
   const settings = useContext(SettingsContext);
-  const { app, docManager, browserFactory, labShell } =
+  const { app, docManager, browserFactory, labShell, workflowRuns } =
     useContext(JupyterContext);
   const [params, setParams] = useState<{ [name: string]: IParamFormValue }>({});
   const [secrets, setSecrets] = useState<{ [name: string]: ISecretFormValue }>(
@@ -268,19 +320,26 @@ function WorkflowActionDialogContent({
         });
       });
     });
+    const currentWidget = labShell?.currentWidget;
+    const context =
+      currentWidget && docManager?.contextForWidget(currentWidget);
+    const baseName = context
+      ? PathExt.basename(context.path, PathExt.extname(context.path))
+      : 'workflow';
+    const normalizedChart = normalizeChart(chart);
     NaaVREExternalService(
       'POST',
       `${settings.workflowServiceUrl}${getWorkflowActionRoute(action)}`,
       {},
       {
         virtual_lab: settings.virtualLab,
-        naavrewf2: chart,
+        naavrewf2: normalizedChart,
         params: paramsPayload,
         secrets: secretsPayload,
         cron_schedule: cron
       }
     )
-      .then(resp => {
+      .then(async resp => {
         if (resp.status_code !== 200) {
           throw `${resp.status_code} ${resp.reason}`;
         }
@@ -288,15 +347,19 @@ function WorkflowActionDialogContent({
         if (action === 'run') {
           setSubmittedWorkflow(data);
           if (!isCron) {
-            runWorkflowNotification(data.run_url, settings);
+            const runArgs = {
+              chart: normalizedChart,
+              title: baseName,
+              runUrl: data.run_url,
+              parameters: paramsPayload,
+              settings: settings,
+              phase: 'Pending'
+            };
+            const run = (await addRunToCatalogue(runArgs)) || localRun(runArgs);
+            workflowRuns?.addRun(run);
+            workflowRuns?.activateWidget();
           }
         } else if (action === 'export') {
-          const currentWidget = labShell?.currentWidget;
-          const context =
-            currentWidget && docManager?.contextForWidget(currentWidget);
-          const baseName = context
-            ? PathExt.basename(context.path, PathExt.extname(context.path))
-            : 'workflow';
           const filename = `${baseName}.yaml`;
           browserFactory?.tracker.currentWidget?.model
             .upload(new File([stringify(data)], filename))

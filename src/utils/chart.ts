@@ -155,3 +155,18 @@ export function setChartParam(chart: IChart, chartParam: IChartParam): IChart {
     }
   };
 }
+
+/** Chart without view-only state (pan, zoom, selection, hover)
+ *
+ * Ensures that the workflow always has the same contents and checksum, regardless of how it was displayed when it was submitted.
+ */
+export type INormalizedChart = Omit<
+  IChart,
+  'offset' | 'scale' | 'selected' | 'hovered'
+>;
+
+export function normalizeChart(chart: IChart): INormalizedChart {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { offset, scale, selected, hovered, ...normalized } = chart;
+  return normalized;
+}

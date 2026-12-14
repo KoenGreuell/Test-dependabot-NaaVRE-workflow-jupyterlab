@@ -42,5 +42,6 @@ export namespace Commands {
         );
       }
     });
+    // TODO: add 'Workflow runs' item that opens the workflow runs sidebar
   }
 }
