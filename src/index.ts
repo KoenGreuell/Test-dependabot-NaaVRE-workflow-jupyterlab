@@ -69,7 +69,7 @@ const extension: JupyterFrontEndPlugin<void> = {
     console.log(
       'JupyterLab extension @naavre/workflow-jupyterlab is activated!'
     );
-    Commands.addCommands(app.commands, browserFactory, FACTORY);
+    Commands.addCommands(app.commands, app.shell, browserFactory, FACTORY);
 
     if (launcher) {
       launcher.add({

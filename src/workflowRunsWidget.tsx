@@ -7,6 +7,8 @@ import { ISettings, SettingsContext } from './settings';
 import { WorkflowRunsSideBar } from './components/workflowRuns/WorkflowRunsSideBar';
 import { workflowRunsIcon } from './icons';
 
+export const WORKFLOW_RUNS_WIDGET_ID = 'naavre-workflow-runs';
+
 export interface IWorkflowRunsPanel {
   reload(): void;
   activateWidget(): void;
@@ -24,7 +26,7 @@ export class WorkflowRunsWidget
   constructor(shell: JupyterFrontEnd.IShell) {
     super();
     this._shell = shell;
-    this.id = 'naavre-workflow-runs';
+    this.id = WORKFLOW_RUNS_WIDGET_ID;
     this.title.icon = workflowRunsIcon;
     this.title.caption = 'Workflow runs';
     this.addClass('naavre-workflow-runs-panel');

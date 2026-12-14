@@ -1,11 +1,14 @@
+import { JupyterFrontEnd } from '@jupyterlab/application';
 import { CommandRegistry } from '@lumino/commands';
 import { IFileBrowserFactory } from '@jupyterlab/filebrowser';
 
 import { WorkflowWidget } from './widget';
-import { launcherIcon } from './icons';
+import { launcherIcon, workflowRunsIcon } from './icons';
+import { WORKFLOW_RUNS_WIDGET_ID } from './workflowRunsWidget';
 
 export namespace CommandIDs {
   export const createNew = 'create-vre-composer';
+  export const openWorkflowRuns = 'naavre-open-workflow-runs';
 }
 
 async function createNew(commands: CommandRegistry, cwd: any, FACTORY: string) {
@@ -27,6 +30,7 @@ async function createNew(commands: CommandRegistry, cwd: any, FACTORY: string) {
 export namespace Commands {
   export function addCommands(
     commands: CommandRegistry,
+    shell: JupyterFrontEnd.IShell,
     browserFactory: IFileBrowserFactory,
     FACTORY: string
   ) {
@@ -42,6 +46,11 @@ export namespace Commands {
         );
       }
     });
-    // TODO: add 'Workflow runs' item that opens the workflow runs sidebar
+    commands.addCommand(CommandIDs.openWorkflowRuns, {
+      label: 'Workflow runs',
+      caption: 'Show workflow runs',
+      icon: args => (args['isPalette'] ? undefined : workflowRunsIcon),
+      execute: () => shell.activateById(WORKFLOW_RUNS_WIDGET_ID)
+    });
   }
 }
