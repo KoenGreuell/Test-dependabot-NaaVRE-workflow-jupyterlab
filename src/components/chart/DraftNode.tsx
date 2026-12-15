@@ -65,7 +65,7 @@ function DraftNodeTitle({
           }
         }}
       >
-        <TooltipOverflowLabel variant="subtitle2" label={title} />
+        <TooltipOverflowLabel variant="subtitle2" label={title} maxLines={2} />
         <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
           draft
         </Typography>
