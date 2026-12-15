@@ -1,4 +1,3 @@
-// TODO: review
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -27,8 +26,8 @@ import {
   isWorkflowRunActive,
   WORKFLOW_STATUS_POLL_INTERVAL
 } from './workflowRunStatus';
+import { TooltipOverflowLabel } from '../common/TooltipOverflowLabel';
 
-/** Regularly check the status of a run while it is pending or running */
 function useWorkflowRunWatcher(
   run: IArgoWorkflowRun,
   settings: ISettings,
@@ -102,8 +101,6 @@ function phaseChip(run: IArgoWorkflowRun) {
 
 function WorkflowRunItem({ run: fetchedRun }: { run: IArgoWorkflowRun }) {
   const settings = useContext(SettingsContext);
-  // Status obtained from the workflow service since the run was last fetched
-  // from the catalogue
   const [status, setStatus] = useState<Partial<IArgoWorkflowStatus>>({});
   useEffect(() => setStatus({}), [fetchedRun]);
   const run = { ...fetchedRun, ...status };
@@ -126,20 +123,7 @@ function WorkflowRunItem({ run: fetchedRun }: { run: IArgoWorkflowRun }) {
       }
     >
       <ListItemText
-        primary={
-          <Tooltip title={run.title} placement="top-start">
-            <span
-              style={{
-                display: 'block',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {run.title}
-            </span>
-          </Tooltip>
-        }
+        primary={<TooltipOverflowLabel label={run.title} />}
         secondary={
           <span
             style={{
