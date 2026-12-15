@@ -33,11 +33,7 @@ function FlowChartStory() {
   );
   const setSelectedChartParam = (chartParam: IChartParam) => {};
   const Node = useMemo(
-    () =>
-      nodeCustomFactory(
-        (nodeId, direction) => setSelectedNodeIO({ nodeId, direction }),
-        nodeId => setSelectedNodeTitle(nodeId)
-      ),
+    () => nodeCustomFactory(nodeId => setSelectedNodeTitle(nodeId)),
     []
   );
   const Port = useMemo(

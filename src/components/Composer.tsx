@@ -99,10 +99,7 @@ export class Composer extends React.Component<IProps, IState> {
   constructor(props: IProps) {
     super(props);
     this.containerRef = createRef();
-    this.NodeCustom = nodeCustomFactory(
-      this.setSelectedNodeIO,
-      this.setSelectedNodeTitle
-    );
+    this.NodeCustom = nodeCustomFactory(this.setSelectedNodeTitle);
     this.PortCustom = portCustomFactory(this.setSelectedNodeIO);
   }
 
