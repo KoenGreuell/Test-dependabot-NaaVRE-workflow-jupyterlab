@@ -8,6 +8,7 @@ import { ICell } from '../../naavre-common/types/NaaVRECatalogue/WorkflowCells';
 import Stack from '@mui/material/Stack';
 import { Typography } from '@mui/material';
 import { TooltipOverflowLabel } from '../common/TooltipOverflowLabel';
+import { PORT_HEIGHT_PX } from './portLayout';
 
 const NodeContainer = styled.div<{
   width?: string;
@@ -68,7 +69,7 @@ function NodeTitle({
           }
         }}
       >
-        <TooltipOverflowLabel variant="subtitle2" label={title} />
+        <TooltipOverflowLabel variant="subtitle2" label={title} maxLines={2} />
         {cell.is_draft && (
           <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
             draft
@@ -90,12 +91,8 @@ function NodeTitle({
 }
 
 function getNodeHeight(node: INode) {
-  const maxPortsCount = Math.max(
-    Object.values(node.ports).filter(p => p.type === 'left').length,
-    Object.values(node.ports).filter(p => p.type === 'right').length
-  );
-  const portHeightPx = 26;
-  return `${maxPortsCount * (portHeightPx || 1)}px`;
+  const portsCount = Object.values(node.ports).length;
+  return `${portsCount * PORT_HEIGHT_PX + 15}px`;
 }
 
 function NodeCustomElement(

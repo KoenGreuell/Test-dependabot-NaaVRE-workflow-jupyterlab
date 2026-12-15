@@ -1,6 +1,43 @@
 import React, { CSSProperties, ReactNode } from 'react';
 import Tooltip from '@mui/material/Tooltip';
-import { IPortDefaultProps } from '@mrblenny/react-flow-chart';
+import styled from 'styled-components';
+import {
+  IPortDefaultProps,
+  IPortsDefaultProps,
+  PortsDefault
+} from '@mrblenny/react-flow-chart';
+import { PORT_HEIGHT_PX } from './portLayout';
+
+const PORTS_TOP_OFFSET_PX = 8;
+
+const PortsWithOffsetOutputs = styled(PortsDefault)<{
+  $inputPortCount: number;
+}>`
+  > div:nth-of-type(3) {
+    top: ${props =>
+      props.$inputPortCount * PORT_HEIGHT_PX + PORTS_TOP_OFFSET_PX}px;
+    justify-content: flex-start;
+  }
+
+  > div:nth-of-type(4) {
+    top: ${PORTS_TOP_OFFSET_PX}px;
+    justify-content: flex-start;
+  }
+`;
+
+export function PortsCustom({ node, ...props }: IPortsDefaultProps) {
+  const inputPortCount = Object.values(node.ports).filter(
+    port => port.type === 'left'
+  ).length;
+
+  return (
+    <PortsWithOffsetOutputs
+      {...props}
+      node={node}
+      $inputPortCount={inputPortCount}
+    />
+  );
+}
 
 function PortDefaultOuter({ children }: { children: ReactNode }) {
   return (
@@ -38,7 +75,7 @@ function PortLabel({ children }: { children: ReactNode }) {
     <div
       style={{
         display: 'inline-block',
-        maxWidth: '100px',
+        maxWidth: '200px',
         whiteSpace: 'nowrap',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
@@ -65,6 +102,7 @@ function PortCustomElement(props: IPortDefaultProps) {
           style={{
             position: 'absolute',
             display: 'flex',
+            width: 'max-content',
             ...positionStyle
           }}
         >
