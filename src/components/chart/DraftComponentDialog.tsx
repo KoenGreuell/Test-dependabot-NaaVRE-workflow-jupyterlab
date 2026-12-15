@@ -56,6 +56,20 @@ function VariableListEditor({
   variables: IDraftComponentVariable[];
   setVariables: (variables: IDraftComponentVariable[]) => void;
 }) {
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const nameFieldRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  useEffect(() => {
+    if (focusIndex === null) {
+      return;
+    }
+
+    const nameField = nameFieldRefs.current[focusIndex];
+    nameField?.focus();
+    nameField?.select();
+    setFocusIndex(null);
+  }, [focusIndex, variables]);
+
   const update = (index: number, patch: Partial<IDraftComponentVariable>) => {
     setVariables(
       variables.map((variable, i) =>
@@ -74,9 +88,10 @@ function VariableListEditor({
         <Button
           size="small"
           startIcon={<AddIcon />}
-          onClick={() =>
-            setVariables([...variables, { name: '', type: DEFAULT_TYPE }])
-          }
+          onClick={() => {
+            setFocusIndex(variables.length);
+            setVariables([...variables, { name: '', type: DEFAULT_TYPE }]);
+          }}
         >
           Add
         </Button>
@@ -98,6 +113,9 @@ function VariableListEditor({
             label="Name"
             value={variable.name}
             onChange={event => update(index, { name: event.target.value })}
+            inputRef={element => {
+              nameFieldRefs.current[index] = element;
+            }}
             sx={{ flex: 2 }}
           />
           <FormControl size="small" sx={{ flex: 1 }}>
