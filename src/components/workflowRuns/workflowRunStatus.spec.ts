@@ -135,7 +135,7 @@ describe('checkWorkflowRunStatus', () => {
       expect(mockUpdateStatus).not.toHaveBeenCalled();
       expect(mockNotificationEmit).toHaveBeenCalledWith(
         expect.stringContaining('Could not get workflow status'),
-        'error',
+        'warning',
         expect.anything()
       );
     }
