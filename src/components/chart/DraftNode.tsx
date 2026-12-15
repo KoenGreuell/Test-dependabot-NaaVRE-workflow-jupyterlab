@@ -10,7 +10,7 @@ import { TooltipOverflowLabel } from '../common/TooltipOverflowLabel';
 import { ButtonAddIO } from './ButtonAddIO';
 import { NodeIODirection } from './NodeIODialog';
 import { NodeCustom } from './NodeCustom';
-import { EditTitle } from './EditTitle';
+import { EditDraftComponent } from './EditDraftComponent';
 import { UserInfoContext } from '../cells/UserInfoContext';
 
 const DraftNodeContainer = styled.div<{ width: string; height: string }>`
@@ -29,11 +29,11 @@ const DraftNodeContainer = styled.div<{ width: string; height: string }>`
 function DraftNodeTitle({
   cell,
   userIsOwner,
-  onEditTitle
+  onEditDraftComponent
 }: {
   cell: ICell;
   userIsOwner: boolean;
-  onEditTitle: () => void;
+  onEditDraftComponent: () => void;
 }) {
   const regex = new RegExp(`-${cell.owner}$`);
   const title = cell.title.replace(regex, '');
@@ -71,8 +71,8 @@ function DraftNodeTitle({
         <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
           draft
         </Typography>
-        {userIsOwner && <EditTitle onClick={onEditTitle} />}
       </Stack>
+      {userIsOwner && <EditDraftComponent onClick={onEditDraftComponent} />}
     </div>
   );
 }
@@ -98,12 +98,12 @@ export const DraftNode = React.forwardRef(
       node,
       children,
       onAddIO,
-      onEditTitle,
+      onEditDraftComponent,
       ...otherProps
     }: INodeDefaultProps & {
       node: INode;
       onAddIO: (nodeId: string, direction: NodeIODirection) => void;
-      onEditTitle: (nodeId: string) => void;
+      onEditDraftComponent: (nodeId: string) => void;
     },
     ref: ForwardedRef<HTMLDivElement>
   ) => {
@@ -135,7 +135,7 @@ export const DraftNode = React.forwardRef(
         <DraftNodeTitle
           cell={node.properties.cell}
           userIsOwner={userIsOwner}
-          onEditTitle={() => onEditTitle(node.id)}
+          onEditDraftComponent={() => onEditDraftComponent(node.id)}
         />
         {userIsOwner && (
           <>
@@ -161,7 +161,7 @@ export const DraftNode = React.forwardRef(
 
 export function nodeCustomFactory(
   onAddIO: (nodeId: string, direction: NodeIODirection) => void,
-  onEditTitle: (nodeId: string) => void
+  onEditDraftComponent: (nodeId: string) => void
 ) {
   return React.forwardRef(
     (
@@ -171,7 +171,7 @@ export function nodeCustomFactory(
       <DraftNode
         node={node}
         onAddIO={onAddIO}
-        onEditTitle={onEditTitle}
+        onEditDraftComponent={onEditDraftComponent}
         ref={ref}
         {...otherProps}
       >

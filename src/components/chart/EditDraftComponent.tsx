@@ -3,12 +3,12 @@ import Edit from '@mui/icons-material/Edit';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 
-export function EditTitle({ onClick }: { onClick: () => void }) {
+export function EditDraftComponent({ onClick }: { onClick: () => void }) {
   return (
-    <Tooltip title="Edit title">
+    <Tooltip title="Edit draft component">
       <IconButton
-        aria-label="Edit title"
-        size="small"
+        aria-label="Edit draft component"
+        sx={{ width: '40px', marginLeft: '-8px' }}
         onClick={event => {
           event.stopPropagation();
           onClick();

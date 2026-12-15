@@ -32,7 +32,8 @@ import { CellsSideBar } from './cells/CellsSideBar';
 import { CellPopup } from './cells/CellPopup';
 import { NodeParamValueDialog } from './chart/NodeParamValue';
 import { NodeIODialog, NodeIODirection } from './chart/NodeIODialog';
-import { NodeTitleDialog } from './chart/NodeTitleDialog';
+import { DraftComponentDialog } from './chart/DraftComponentDialog';
+import { IDraftComponentDefinition } from './chart/DraftComponentDialog';
 import {
   isCellNameAvailable,
   upsertDraftCellInCatalogue
@@ -42,6 +43,7 @@ import { IUserInfo } from '../hooks/use-user-info';
 import {
   deleteSelectedNodeIO,
   ISelectedNodeIO,
+  updateDraftComponentDefinition,
   updateSelectedNodeIO
 } from './chart/NodeIO';
 
@@ -327,10 +329,12 @@ export class Composer extends React.Component<IProps, IState> {
     return save;
   };
 
-  saveNodeTitle = async (title: string) => {
+  saveDraftComponentDefinition = async (
+    definition: IDraftComponentDefinition
+  ) => {
     const selectedNodeTitle = this.state.selectedNodeTitle;
     if (selectedNodeTitle === null) {
-      return;
+      throw new Error('No draft component is selected');
     }
 
     const chart = this.state.chart;
@@ -340,30 +344,35 @@ export class Composer extends React.Component<IProps, IState> {
       node === undefined ||
       node.properties.cell.is_draft !== true
     ) {
-      console.error(
-        `Cannot modify title for missing or non-draft node: ${selectedNodeTitle.nodeId}`
+      throw new Error(
+        `Cannot modify missing or non-draft node: ${selectedNodeTitle.nodeId}`
       );
-      this.setState({ selectedNodeTitle: null });
-      return;
     }
 
     if (
       node.properties.cell.owner !== this.props.userinfo?.preferred_username
     ) {
-      console.error(
-        `Cannot modify title for draft node not owned by current user: ${selectedNodeTitle.nodeId}`
+      throw new Error(
+        `Cannot modify draft node not owned by current user: ${selectedNodeTitle.nodeId}`
       );
-      this.setState({ selectedNodeTitle: null });
-      return;
     }
 
-    if (node.properties.cell.title === title) {
-      this.setState({ selectedNodeTitle: null });
-      return;
+    const updatedChart = updateDraftComponentDefinition(
+      chart,
+      node.id,
+      definition
+    );
+    if (updatedChart === null || updatedChart === chart) {
+      throw new Error(
+        `Failed to update draft component: ${selectedNodeTitle.nodeId}`
+      );
     }
 
-    const updatedCell = { ...node.properties.cell, title };
-    await this.saveDraftCellToCatalogue(node.id, updatedCell);
+    this.setChart(updatedChart);
+    await this.saveDraftCellToCatalogue(
+      node.id,
+      updatedChart.nodes[node.id].properties.cell
+    );
   };
 
   setWorkflowActionDialog = (
@@ -496,24 +505,27 @@ export class Composer extends React.Component<IProps, IState> {
                 onSave={this.onSaveNodeIO}
                 onDelete={this.onDeleteNodeIO}
               />
-              <NodeTitleDialog
+              <DraftComponentDialog
                 open={this.state.selectedNodeTitle !== null}
-                title={
+                initialCell={
                   this.state.selectedNodeTitle
                     ? (this.state.chart.nodes[
                         this.state.selectedNodeTitle.nodeId
-                      ]?.properties.cell.title ?? '')
-                    : ''
+                      ]?.properties.cell ?? null)
+                    : null
                 }
                 onClose={() => this.setState({ selectedNodeTitle: null })}
-                onSave={this.saveNodeTitle}
+                onSave={this.saveDraftComponentDefinition}
                 isTitleAvailable={title => {
                   const node = this.state.selectedNodeTitle
                     ? this.state.chart?.nodes[
                         this.state.selectedNodeTitle.nodeId
                       ]
                     : undefined;
-                  if (node?.properties.cell.url === 'new-draft-component') {
+                  if (node === undefined) {
+                    return Promise.resolve(false);
+                  }
+                  if (node.properties.cell.title === title) {
                     return Promise.resolve(true);
                   }
                   return isCellNameAvailable(title, this.context);

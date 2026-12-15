@@ -14,13 +14,14 @@ import { portCustomFactory } from './PortCustom';
 import { LinkCustom } from './LinkCustom';
 import { IChart, IChartParam, validateLink } from '../../utils/chart';
 import { NodeIODialog } from './NodeIODialog';
-import { NodeTitleDialog } from './NodeTitleDialog';
 import { VariableType } from '../../naavre-common/types/NaaVRECatalogue/WorkflowCells';
 import {
   deleteSelectedNodeIO,
   ISelectedNodeIO,
+  updateDraftComponentDefinition,
   updateSelectedNodeIO
 } from './NodeIO';
+import { DraftComponentDialog } from './DraftComponentDialog';
 
 function FlowChartStory() {
   const [chart, setChart] = useState<IChart | null>(mockChart);
@@ -79,34 +80,18 @@ function FlowChartStory() {
   const selectedNode = selectedNodeIO
     ? chart?.nodes[selectedNodeIO.nodeId]
     : undefined;
-  const saveNodeTitle = useCallback(
-    (title: string) => {
+  const saveDraftComponent = useCallback(
+    (definition: Parameters<typeof updateDraftComponentDefinition>[2]) => {
       if (selectedNodeTitle === null) {
         return;
       }
-      setChart(currentChart => {
-        const node = currentChart?.nodes[selectedNodeTitle];
-        if (currentChart === null || node === undefined) {
-          return currentChart;
-        }
-        return {
-          ...currentChart,
-          nodes: {
-            ...currentChart.nodes,
-            [node.id]: {
-              ...node,
-              properties: {
-                ...node.properties,
-                cell: {
-                  ...node.properties.cell,
-                  title
-                }
-              }
-            }
-          }
-        };
-      });
-      setSelectedNodeTitle(null);
+      setChart(currentChart =>
+        updateDraftComponentDefinition(
+          currentChart,
+          selectedNodeTitle,
+          definition
+        )
+      );
     },
     [selectedNodeTitle]
   );
@@ -145,15 +130,15 @@ function FlowChartStory() {
         onSave={saveNodeIO}
         onDelete={deleteNodeIO}
       />
-      <NodeTitleDialog
+      <DraftComponentDialog
         open={selectedNodeTitle !== null}
-        title={
+        initialCell={
           selectedNodeTitle
-            ? (chart?.nodes[selectedNodeTitle]?.properties.cell.title ?? '')
-            : ''
+            ? (chart?.nodes[selectedNodeTitle]?.properties.cell ?? null)
+            : null
         }
         onClose={() => setSelectedNodeTitle(null)}
-        onSave={saveNodeTitle}
+        onSave={saveDraftComponent}
         isTitleAvailable={async () => true}
       />
     </>
