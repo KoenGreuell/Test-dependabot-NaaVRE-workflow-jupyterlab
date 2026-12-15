@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { mapValues } from 'lodash';
 import {
@@ -21,7 +21,16 @@ function FlowChartStory() {
   const [selectedNodeTitle, setSelectedNodeTitle] = useState<string | null>(
     null
   );
-  const setSelectedChartParam = (chartParam: IChartParam) => {};
+  const chartRef = useRef(chart);
+  chartRef.current = chart;
+  const setSelectedChartParam = useCallback(
+    (chartParam: IChartParam) => {},
+    []
+  );
+  const NodeInner = useMemo(
+    () => nodeInnerCustomFactory(() => chartRef.current, setSelectedChartParam),
+    [setSelectedChartParam]
+  );
   const Node = useMemo(
     () => nodeCustomFactory(nodeId => setSelectedNodeTitle(nodeId)),
     []
@@ -62,7 +71,7 @@ function FlowChartStory() {
         }}
         Components={{
           Node: Node as React.FunctionComponent<INodeDefaultProps>,
-          NodeInner: nodeInnerCustomFactory(chart, setSelectedChartParam),
+          NodeInner,
           Ports: PortsCustom,
           Port,
           Link: LinkCustom
