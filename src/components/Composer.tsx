@@ -80,6 +80,7 @@ export class Composer extends React.Component<IProps, IState> {
   state = DefaultState;
   containerRef: React.RefObject<HTMLDivElement>;
   NodeCustom: ReturnType<typeof nodeCustomFactory>;
+  NodeInnerCustom: ReturnType<typeof nodeInnerCustomFactory>;
   PortCustom: ReturnType<typeof portCustomFactory>;
   draftCellSaveQueue: Promise<void> = Promise.resolve();
   static contextType = SettingsContext;
@@ -89,6 +90,10 @@ export class Composer extends React.Component<IProps, IState> {
     super(props);
     this.containerRef = createRef();
     this.NodeCustom = nodeCustomFactory(this.setSelectedNodeTitle);
+    this.NodeInnerCustom = nodeInnerCustomFactory(
+      () => this.state.chart,
+      this.setSelectedChartParam
+    );
     this.PortCustom = portCustomFactory();
   }
 
@@ -384,10 +389,7 @@ export class Composer extends React.Component<IProps, IState> {
                 Components={{
                   Node: this
                     .NodeCustom as React.FunctionComponent<INodeDefaultProps>,
-                  NodeInner: nodeInnerCustomFactory(
-                    this.state.chart,
-                    this.setSelectedChartParam
-                  ),
+                  NodeInner: this.NodeInnerCustom,
                   Port: this.PortCustom,
                   Link: LinkCustom
                 }}

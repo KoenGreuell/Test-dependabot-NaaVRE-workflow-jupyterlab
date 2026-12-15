@@ -19,10 +19,12 @@ function SpecialCellIcon({ nodeType, sx }: { nodeType: string; sx: SxProps }) {
 }
 
 export function nodeInnerCustomFactory(
-  chart: IChart | null,
+  getChart: () => IChart | null,
   setSelectedChartParam: (chartParam: IChartParam) => void
 ) {
   function NodeInnerCustom({ node }: INodeInnerDefaultProps) {
+    const chart = getChart();
+
     return (
       <div
         style={{
