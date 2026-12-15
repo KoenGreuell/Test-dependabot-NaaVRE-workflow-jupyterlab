@@ -201,16 +201,16 @@ export function deleteSelectedNodeIO(
   };
 }
 
-export function updateDraftComponentDefinition(
+function updateDraftComponentNode(
   chart: IChart | null,
   nodeId: string,
-  definition: IDraftComponentDefinition
+  definition: IDraftComponentDefinition,
+  node = chart?.nodes[nodeId]
 ): IChart | null {
   if (chart === null) {
     return chart;
   }
 
-  const node = chart.nodes[nodeId];
   if (node === undefined) {
     console.error(`Cannot update missing draft component node: ${nodeId}`);
     return chart;
@@ -376,4 +376,49 @@ export function updateDraftComponentDefinition(
       }
     }
   };
+}
+
+export function updateDraftComponentDefinition(
+  chart: IChart | null,
+  nodeId: string,
+  definition: IDraftComponentDefinition
+): IChart | null {
+  if (chart === null) {
+    return chart;
+  }
+
+  const selectedNode = chart.nodes[nodeId];
+  if (selectedNode === undefined) {
+    console.error(`Cannot update missing draft component node: ${nodeId}`);
+    return chart;
+  }
+
+  const cellUrl = selectedNode.properties.cell.url;
+  const matchingNodeIds =
+    selectedNode.properties.cell.is_draft === true &&
+    cellUrl !== undefined &&
+    cellUrl !== 'new-draft-component'
+      ? Object.values(chart.nodes)
+          .filter(
+            candidate =>
+              candidate.properties.cell.is_draft === true &&
+              candidate.properties.cell.url === cellUrl
+          )
+          .map(candidate => candidate.id)
+      : [nodeId];
+
+  let updatedChart = chart;
+  for (const matchingNodeId of matchingNodeIds) {
+    const updated = updateDraftComponentNode(
+      updatedChart,
+      matchingNodeId,
+      definition,
+      chart.nodes[matchingNodeId]
+    );
+    if (updated === null || updated === updatedChart) {
+      return chart;
+    }
+    updatedChart = updated;
+  }
+  return updatedChart;
 }

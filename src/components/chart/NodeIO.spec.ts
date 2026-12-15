@@ -88,6 +88,7 @@ describe('deleteSelectedNodeIO', () => {
 describe('updateDraftComponentDefinition', () => {
   it('updates component metadata and IO while preserving renamed links', () => {
     const nodeId = '9862c7b5-d539-40ab-8403-2bf660487df6';
+    const copyNodeId = 'draft-component-copy';
     const node = mockChart.nodes[nodeId];
     const chart = {
       ...mockChart,
@@ -103,6 +104,30 @@ describe('updateDraftComponentDefinition', () => {
               is_draft: true
             }
           }
+        },
+        [copyNodeId]: {
+          ...node,
+          id: copyNodeId,
+          properties: {
+            ...node.properties,
+            cell: {
+              ...node.properties.cell,
+              is_draft: true
+            }
+          }
+        }
+      },
+      links: {
+        ...mockChart.links,
+        'copy-input-link': {
+          ...mockChart.links['5e0433e2-efbf-49c9-aec1-3b14e1c9fca5'],
+          id: 'copy-input-link',
+          to: { nodeId: copyNodeId, portId: 'splitter_source' }
+        },
+        'copy-output-link': {
+          ...mockChart.links['76db8048-88d0-41e2-8251-aae72aea2598'],
+          id: 'copy-output-link',
+          from: { nodeId: copyNodeId, portId: 'splitter_target' }
         }
       }
     };
@@ -148,5 +173,18 @@ describe('updateDraftComponentDefinition', () => {
           (link.to.nodeId === nodeId && link.to.portId === 'splitter_target')
       )
     ).toBe(false);
+    expect(updatedChart?.nodes[copyNodeId].properties.cell).toMatchObject({
+      title: 'Updated splitter',
+      description: 'Updated description',
+      inputs: [{ name: 'renamed_input', type: 'float' }],
+      outputs: [{ name: 'new_output', type: 'str' }]
+    });
+    expect(updatedChart?.nodes[copyNodeId].ports.renamed_input).toBeDefined();
+    expect(updatedChart?.nodes[copyNodeId].ports.new_output).toBeDefined();
+    expect(updatedChart?.links['copy-input-link'].to).toEqual({
+      nodeId: copyNodeId,
+      portId: 'renamed_input'
+    });
+    expect(updatedChart?.links['copy-output-link']).toBeUndefined();
   });
 });
