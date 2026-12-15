@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ISettings } from '../settings';
 import { ICatalogueListResponse } from '../utils/catalog';
 import { fetchListFromCatalogue } from '../utils/catalog';
@@ -33,21 +33,28 @@ export function useCatalogueList<T>({
     results: []
   });
 
+  const latestRequestId = useRef(0);
+
   const fetchResponse = useCallback(() => {
-    setErrorMessage && setErrorMessage(null);
-    setLoading && setLoading(true);
+    const requestId = ++latestRequestId.current;
+    const isLatest = () => requestId === latestRequestId.current;
+    setErrorMessage(null);
+    setLoading(true);
     if (url) {
       fetchListFromCatalogue<T>(url, getAllPages)
         .then(resp => {
-          setResponse(resp);
+          isLatest() && setResponse(resp);
         })
         .catch(error => {
+          if (!isLatest()) {
+            return;
+          }
           const msg = `Error listing items: ${String(error)}`;
           console.error(msg);
-          setErrorMessage && setErrorMessage(msg);
+          setErrorMessage(msg);
         })
         .finally(() => {
-          setLoading && setLoading(false);
+          isLatest() && setLoading(false);
         });
     }
   }, [url]);

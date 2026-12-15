@@ -24,9 +24,15 @@ export function updateSearchParams(
 }
 
 export function ListFilter({
-  setUrl
+  setUrl,
+  showSearch = true,
+  showFilterCheckboxes = true,
+  showFilterOrdering = true
 }: {
   setUrl: React.Dispatch<React.SetStateAction<string | null>>;
+  showSearch?: boolean;
+  showFilterCheckboxes?: boolean;
+  showFilterOrdering?: boolean;
 }) {
   return (
     <Stack
@@ -38,9 +44,9 @@ export function ListFilter({
         padding: '10px'
       }}
     >
-      <ListFilterSearch setUrl={setUrl} />
-      <ListFilterCheckboxes setUrl={setUrl} />
-      <ListFilterOrdering setUrl={setUrl} />
+      {showSearch && <ListFilterSearch setUrl={setUrl} />}
+      {showFilterCheckboxes && <ListFilterCheckboxes setUrl={setUrl} />}
+      {showFilterOrdering && <ListFilterOrdering setUrl={setUrl} />}
     </Stack>
   );
 }

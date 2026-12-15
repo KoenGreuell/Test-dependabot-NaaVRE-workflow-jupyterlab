@@ -2,10 +2,12 @@ import { CommandRegistry } from '@lumino/commands';
 import { IFileBrowserFactory } from '@jupyterlab/filebrowser';
 
 import { WorkflowWidget } from './widget';
-import { launcherIcon } from './icons';
+import { launcherIcon, workflowRunsIcon } from './icons';
+import { IWorkflowRunsPanel } from './workflowRunsWidget';
 
 export namespace CommandIDs {
   export const createNew = 'create-vre-composer';
+  export const openWorkflowRuns = 'naavre-open-workflow-runs';
 }
 
 async function createNew(commands: CommandRegistry, cwd: any, FACTORY: string) {
@@ -28,7 +30,8 @@ export namespace Commands {
   export function addCommands(
     commands: CommandRegistry,
     browserFactory: IFileBrowserFactory,
-    FACTORY: string
+    FACTORY: string,
+    workflowRunsPanel: IWorkflowRunsPanel
   ) {
     commands.addCommand(CommandIDs.createNew, {
       label: 'Experiment Manager',
@@ -41,6 +44,12 @@ export namespace Commands {
           FACTORY
         );
       }
+    });
+    commands.addCommand(CommandIDs.openWorkflowRuns, {
+      label: 'Workflow runs',
+      caption: 'Show workflow runs',
+      icon: args => (args['isPalette'] ? undefined : workflowRunsIcon),
+      execute: () => workflowRunsPanel.activateWidget()
     });
   }
 }

@@ -62,6 +62,9 @@
         "items": [
           {
             "command": "create-vre-composer"
+          },
+          {
+            "command": "naavre-open-workflow-runs"
           }
         ]
       }

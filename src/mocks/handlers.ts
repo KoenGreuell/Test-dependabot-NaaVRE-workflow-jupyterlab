@@ -7,8 +7,13 @@ import {
 } from './catalogue-service/workflow-cells';
 import { getSharingScopesList } from './catalogue-service/sharing-scopes';
 import { getUsersList } from './catalogue-service/users';
+import {
+  getWorkflowRunsList,
+  patchWorkflowRun
+} from './catalogue-service/workflow-runs';
+import { getWorkflowStatus } from './workflow-service/status';
 
-function getExternalServiceHandler(
+export function getExternalServiceHandler(
   method: string,
   origin: string,
   pathname: string,
@@ -82,6 +87,33 @@ export const externalServiceHandlers = [
       'http://localhost:8000',
       '/workflow-cells/*/',
       patchCell
+    )
+  ),
+  http.post(
+    '/naavre-communicator/external-service',
+    getExternalServiceHandler(
+      'GET',
+      'http://localhost:8000',
+      '/workflow-runs/argo/',
+      getWorkflowRunsList
+    )
+  ),
+  http.post(
+    '/naavre-communicator/external-service',
+    getExternalServiceHandler(
+      'PATCH',
+      'http://localhost:8000',
+      '/workflow-runs/argo/*/',
+      patchWorkflowRun
+    )
+  ),
+  http.post(
+    '/naavre-communicator/external-service',
+    getExternalServiceHandler(
+      'GET',
+      'http://localhost:62438',
+      '/status/*',
+      getWorkflowStatus
     )
   )
 ];

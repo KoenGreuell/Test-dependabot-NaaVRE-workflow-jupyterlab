@@ -1,7 +1,19 @@
 import { NaaVREExternalService } from '@naavre/communicator-jupyterlab';
 import { ceil } from 'lodash';
 import { ICell } from '../naavre-common/types/NaaVRECatalogue/WorkflowCells';
+import {
+  IFileAssetPresignResponse,
+  IWorkflowFile
+} from '../naavre-common/types/NaaVRECatalogue/FileAssets';
+import {
+  IArgoWorkflowRun,
+  IArgoWorkflowStatus,
+  IWorkflowRunParameter
+} from '../naavre-common/types/NaaVRECatalogue/WorkflowRuns';
 import { ISettings } from '../settings';
+import { INormalizedChart } from './chart';
+
+const workflowFileContentType = 'application/json';
 
 export interface ICatalogueListResponse<T> {
   count: number;
@@ -194,4 +206,201 @@ export async function upsertDraftCellInCatalogue(
     return insertNewDraftCellInCatalogue(cell, settings);
   }
   return patchDraftCellInCatalogue(cell, settings);
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  return btoa(String.fromCharCode(...bytes));
+}
+
+export function base64ToBase64url(value: string): string {
+  return value.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export async function sha256sum(content: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(content)
+  );
+  return bytesToBase64(new Uint8Array(digest));
+}
+
+export function serializeWorkflowFile(chart: INormalizedChart): string {
+  return JSON.stringify(chart, null, 2);
+}
+
+async function findWorkflowFileInCatalogue({
+  checksum,
+  settings
+}: {
+  checksum: string;
+  settings: ISettings;
+}): Promise<IWorkflowFile | null> {
+  const searchParams = new URLSearchParams({
+    sha256sum: base64ToBase64url(checksum),
+    ordering: '-created'
+  });
+  if (settings.virtualLab) {
+    searchParams.set('virtual_lab', settings.virtualLab);
+  }
+  const files = await fetchListFromCatalogue<IWorkflowFile>(
+    `${settings.catalogueServiceUrl}/workflow-files/?${searchParams}`
+  );
+  return (
+    files.results.find(
+      f =>
+        f.sha256sum === checksum &&
+        (f.virtual_lab ?? undefined) === settings.virtualLab
+    ) || null
+  );
+}
+
+async function uploadWorkflowFileToCatalogue({
+  content,
+  checksum,
+  title,
+  settings
+}: {
+  content: string;
+  checksum: string;
+  title: string;
+  settings: ISettings;
+}): Promise<IWorkflowFile> {
+  const filename = title.endsWith('.naavrewf') ? title : `${title}.naavrewf`;
+  const presignResp = await NaaVREExternalService(
+    'POST',
+    `${settings.catalogueServiceUrl}/workflow-files/presign/`,
+    { accept: 'application/json' },
+    {
+      filename: filename,
+      content_type: workflowFileContentType,
+      sha256sum: checksum
+    }
+  );
+  if (presignResp.status_code !== 200) {
+    throw `${presignResp.status_code} ${presignResp.reason}: ${presignResp.content}`;
+  }
+  const presign: IFileAssetPresignResponse = JSON.parse(presignResp.content);
+
+  const uploadResp = await fetch(presign.url, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': workflowFileContentType,
+      'x-amz-checksum-sha256': checksum
+    },
+    body: content
+  });
+  if (!uploadResp.ok) {
+    throw `Upload failed: ${uploadResp.status} ${uploadResp.statusText}`;
+  }
+
+  const resp = await NaaVREExternalService(
+    'POST',
+    `${settings.catalogueServiceUrl}/workflow-files/`,
+    { accept: 'application/json' },
+    {
+      title: title,
+      key: presign.key,
+      virtual_lab: settings.virtualLab
+    }
+  );
+  if (resp.status_code !== 201) {
+    throw `${resp.status_code} ${resp.reason}: ${resp.content}`;
+  }
+  return JSON.parse(resp.content);
+}
+
+async function getOrCreateWorkflowFile({
+  chart,
+  title,
+  settings
+}: {
+  chart: INormalizedChart;
+  title: string;
+  settings: ISettings;
+}): Promise<IWorkflowFile> {
+  const content = serializeWorkflowFile(chart);
+  const checksum = await sha256sum(content);
+  return (
+    (await findWorkflowFileInCatalogue({ checksum, settings })) ||
+    (await uploadWorkflowFileToCatalogue({
+      content,
+      checksum,
+      title,
+      settings
+    }))
+  );
+}
+
+/** Add an Argo workflow run to the catalogue
+ *
+ * - Get or create a WorkflowFile asset for the naavrewf chart
+ * - Create an ArgoWorkflowRun record
+ */
+export async function addArgoWorkflowRunToCatalogue({
+  chart,
+  title,
+  runUrl,
+  parameters,
+  settings,
+  phase
+}: {
+  chart: INormalizedChart;
+  title: string;
+  runUrl: string;
+  parameters: Array<IWorkflowRunParameter>;
+  settings: ISettings;
+  phase?: string;
+}): Promise<IArgoWorkflowRun> {
+  if (!settings.catalogueServiceUrl) {
+    throw Error('Catalogue service URL is not configured');
+  }
+  const workflowFile = await getOrCreateWorkflowFile({
+    chart,
+    title,
+    settings
+  });
+  const resp = await NaaVREExternalService(
+    'POST',
+    `${settings.catalogueServiceUrl}/workflow-runs/argo/`,
+    { accept: 'application/json' },
+    {
+      title: runUrl.split('/').at(-1) || title,
+      virtual_lab: settings.virtualLab,
+      workflow_file: workflowFile.url,
+      parameters: parameters,
+      run_url: runUrl,
+      phase: phase ?? '',
+      progress: '',
+      nodes: {}
+    }
+  );
+  if (resp.status_code !== 201) {
+    throw `${resp.status_code} ${resp.reason}: ${resp.content}`;
+  }
+  return JSON.parse(resp.content);
+}
+
+/** Update the status of an Argo workflow run in the catalogue */
+export async function updateArgoWorkflowRunStatusInCatalogue(
+  catalogueRunUrl: string,
+  status: Partial<IArgoWorkflowStatus>
+): Promise<void> {
+  const data: Partial<IArgoWorkflowStatus> = {
+    phase: status.phase || ''
+  };
+  if (status.progress !== undefined) {
+    data.progress = status.progress || '';
+  }
+  if (status.nodes !== undefined) {
+    data.nodes = status.nodes || {};
+  }
+  const resp = await NaaVREExternalService(
+    'PATCH',
+    catalogueRunUrl,
+    { accept: 'application/json' },
+    data
+  );
+  if (resp.status_code !== 200) {
+    throw `${resp.status_code} ${resp.reason}: ${resp.content}`;
+  }
 }

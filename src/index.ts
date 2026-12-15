@@ -25,6 +25,7 @@ import { WorkflowWidget } from './widget';
 import { ISettings } from './settings';
 import { ToolbarItems } from './toolbarItems';
 import { Commands, CommandIDs } from './commands';
+import { WorkflowRunsWidget } from './workflowRunsWidget';
 
 /**
  * The name of the factory that creates editor widgets.
@@ -68,7 +69,6 @@ const extension: JupyterFrontEndPlugin<void> = {
     console.log(
       'JupyterLab extension @naavre/workflow-jupyterlab is activated!'
     );
-    Commands.addCommands(app.commands, browserFactory, FACTORY);
 
     if (launcher) {
       launcher.add({
@@ -125,9 +125,25 @@ const extension: JupyterFrontEndPlugin<void> = {
       });
     }
 
+    // Workflow runs sidebar
+    const workflowRunsWidget = new WorkflowRunsWidget(app.shell);
+    app.shell.add(workflowRunsWidget, 'right', { rank: 500 });
+    if (restorer) {
+      restorer.add(workflowRunsWidget, workflowRunsWidget.id);
+    }
+    Commands.addCommands(
+      app.commands,
+      browserFactory,
+      FACTORY,
+      workflowRunsWidget
+    );
+
     // Load settings
     function loadSettings(settings: ISettingRegistry.ISettings): void {
       tracker.currentWidget?.updateSettings(
+        settings.composite as Partial<ISettings>
+      );
+      workflowRunsWidget.updateSettings(
         settings.composite as Partial<ISettings>
       );
     }
@@ -174,7 +190,8 @@ const extension: JupyterFrontEndPlugin<void> = {
         app,
         browserFactory,
         docManager,
-        labShell
+        labShell,
+        workflowRuns: workflowRunsWidget
       }
     );
 

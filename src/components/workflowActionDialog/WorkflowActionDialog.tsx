@@ -2,9 +2,10 @@ import React, { ChangeEvent, useContext, useEffect, useState } from 'react';
 import AutoModeIcon from '@mui/icons-material/AutoMode';
 import Button from '@mui/material/Button';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import { green, grey } from '@mui/material/colors';
+import { green, grey, orange } from '@mui/material/colors';
 import { ThemeProvider } from '@mui/material/styles';
 import { stringify } from 'yaml';
 
@@ -15,15 +16,15 @@ import {
 import { NaaVREExternalService } from '@naavre/communicator-jupyterlab';
 import { theme } from '../../Theme';
 import WorkflowRepeatPicker from '../WorkflowRepeatPicker';
-import { runWorkflowNotification } from './runWorkflowNotification';
 import DialogTitle from '@mui/material/DialogTitle';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import Alert from '@mui/material/Alert';
-import { getChartParam, IChart } from '../../utils/chart';
+import { getChartParam, IChart, normalizeChart } from '../../utils/chart';
 import { JupyterContext } from '../../jupyter-context';
 import { PathExt } from '@jupyterlab/coreutils';
 import { SettingsContext } from '../../settings';
+import { addArgoWorkflowRunToCatalogue } from '../../utils/catalog';
 
 const ignoredParams = ['param_max_branches'];
 
@@ -111,7 +112,7 @@ function WorkflowActionDialogContent({
   chart: IChart;
 }) {
   const settings = useContext(SettingsContext);
-  const { app, docManager, browserFactory, labShell } =
+  const { app, docManager, browserFactory, labShell, workflowRuns } =
     useContext(JupyterContext);
   const [params, setParams] = useState<{ [name: string]: IParamFormValue }>({});
   const [secrets, setSecrets] = useState<{ [name: string]: ISecretFormValue }>(
@@ -122,6 +123,7 @@ function WorkflowActionDialogContent({
   const [submittedWorkflow, setSubmittedWorkflow] =
     useState<SubmitWorkflowResponse | null>(null);
   const [exportedWorkflow, setExportedWorkflow] = useState<string | null>(null);
+  const [catalogueError, setCatalogueError] = useState<boolean>(false);
 
   const setParam = (name: string, value: IParamFormValue) => {
     setParams(prevState => ({ ...prevState, [name]: value }));
@@ -268,19 +270,26 @@ function WorkflowActionDialogContent({
         });
       });
     });
+    const currentWidget = labShell?.currentWidget;
+    const context =
+      currentWidget && docManager?.contextForWidget(currentWidget);
+    const baseName = context
+      ? PathExt.basename(context.path, PathExt.extname(context.path))
+      : 'workflow';
+    const normalizedChart = normalizeChart(chart);
     NaaVREExternalService(
       'POST',
       `${settings.workflowServiceUrl}${getWorkflowActionRoute(action)}`,
       {},
       {
         virtual_lab: settings.virtualLab,
-        naavrewf2: chart,
+        naavrewf2: normalizedChart,
         params: paramsPayload,
         secrets: secretsPayload,
         cron_schedule: cron
       }
     )
-      .then(resp => {
+      .then(async resp => {
         if (resp.status_code !== 200) {
           throw `${resp.status_code} ${resp.reason}`;
         }
@@ -288,15 +297,26 @@ function WorkflowActionDialogContent({
         if (action === 'run') {
           setSubmittedWorkflow(data);
           if (!isCron) {
-            runWorkflowNotification(data.run_url, settings);
+            try {
+              await addArgoWorkflowRunToCatalogue({
+                chart: normalizedChart,
+                title: baseName,
+                runUrl: data.run_url,
+                parameters: paramsPayload,
+                settings: settings,
+                phase: 'Pending'
+              });
+            } catch (error) {
+              console.error(
+                `Could not add workflow run to the catalogue: ${error}`
+              );
+              setCatalogueError(true);
+              return;
+            }
+            workflowRuns?.reload();
+            workflowRuns?.activateWidget();
           }
         } else if (action === 'export') {
-          const currentWidget = labShell?.currentWidget;
-          const context =
-            currentWidget && docManager?.contextForWidget(currentWidget);
-          const baseName = context
-            ? PathExt.basename(context.path, PathExt.extname(context.path))
-            : 'workflow';
           const filename = `${baseName}.yaml`;
           browserFactory?.tracker.currentWidget?.model
             .upload(new File([stringify(data)], filename))
@@ -331,16 +351,25 @@ function WorkflowActionDialogContent({
                 flexDirection: 'column'
               }}
             >
-              <CheckCircleOutlineIcon
-                fontSize="large"
-                sx={{ color: green[500] }}
-              />
+              {catalogueError ? (
+                <WarningAmberIcon
+                  fontSize="large"
+                  sx={{ color: orange[500] }}
+                />
+              ) : (
+                <CheckCircleOutlineIcon
+                  fontSize="large"
+                  sx={{ color: green[500] }}
+                />
+              )}
               {submittedWorkflow && (
                 <>
-                  <p style={{ fontSize: 'large' }}>
-                    {isCron
-                      ? 'Recurring workflow scheduled'
-                      : 'Workflow submitted'}
+                  <p style={{ fontSize: 'large', textAlign: 'center' }}>
+                    {catalogueError
+                      ? 'The workflow was successfully submitted but could not be added to the catalogue.'
+                      : isCron
+                        ? 'Recurring workflow scheduled'
+                        : 'Workflow submitted'}
                   </p>
                   <p style={{ fontSize: 'medium' }}>
                     <a
