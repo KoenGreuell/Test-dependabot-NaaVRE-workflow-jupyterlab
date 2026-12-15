@@ -80,6 +80,7 @@ describe('upsertDraftCellInCatalogue', () => {
   const cell = {
     url: 'https://catalogue.example/workflow-cells/draft-1/',
     title: 'draft-cell',
+    description: 'Draft component description',
     container_image: null,
     dependencies: [],
     inputs: [],
@@ -114,7 +115,8 @@ describe('upsertDraftCellInCatalogue', () => {
     expect(mockExternalService.mock.calls[0][1]).toBe(cell.url);
     expect(mockExternalService.mock.calls[0][3]).toMatchObject({
       version: 1,
-      title: cell.title
+      title: cell.title,
+      description: cell.description
     });
   });
 

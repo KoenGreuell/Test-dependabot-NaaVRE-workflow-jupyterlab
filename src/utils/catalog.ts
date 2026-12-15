@@ -138,7 +138,6 @@ async function saveDraftCellToCatalogue(
     {},
     {
       ...payload,
-      description: cell.title,
       virtual_lab: settings.virtualLab || undefined
     }
   );
