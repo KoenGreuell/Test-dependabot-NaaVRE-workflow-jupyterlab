@@ -12,7 +12,7 @@ import { updateArgoWorkflowRunStatusInCatalogue } from '../../utils/catalog';
 export const WORKFLOW_STATUS_POLL_INTERVAL = 10000; // ms
 
 declare type WorkflowStatusResponse = {
-  status: IArgoWorkflowStatus;
+  status: Partial<IArgoWorkflowStatus>;
 };
 
 export function isWorkflowRunActive(phase: ArgoWorkflowPhase): boolean {
@@ -29,6 +29,10 @@ async function callStatusAPI(
     {},
     {}
   );
+  if (resp.status_code === 404) {
+    // The workflow no longer exists (or never existed) on argo, report its phase as unknown.
+    return { status: { phase: '' } };
+  }
   if (resp.status_code !== 200) {
     throw `${resp.status_code} ${resp.reason}`;
   }
@@ -93,12 +97,10 @@ export async function checkWorkflowRunStatus(
   try {
     statusResponse = await callStatusAPI(run.run_url, settings);
   } catch (error) {
-    console.error(`Could not get workflow status: ${error}`);
-    const status = { phase: '' as const };
-    // FIXME: this means any error stops status updates forever
-    await updateCatalogueRunStatus(run.url, status);
-    notify('error', 'Could not get workflow status', run);
-    return status;
+    const msg = `Could not get workflow status: ${error}`;
+    console.error(msg);
+    notify('warning', msg, run);
+    return { phase: '' };
   }
   await updateCatalogueRunStatus(run.url, statusResponse.status);
   switch (statusResponse.status.phase) {

@@ -107,22 +107,32 @@ describe('checkWorkflowRunStatus', () => {
     );
   });
 
-  // TODO: this is not the desired behaviour, should be after retries
+  test('marks the run as unknown in the catalogue on 404 response', async () => {
+    mockExternalService.mockResolvedValueOnce(statusResponse(404, 'Not Found'));
+
+    expect(await checkWorkflowRunStatus(run, settings)).toEqual({ phase: '' });
+    expect(mockUpdateStatus.mock.calls).toEqual([[run.url, { phase: '' }]]);
+    expect(mockNotificationEmit).toHaveBeenCalledWith(
+      expect.stringContaining('Unknown workflow status'),
+      'warning',
+      expect.anything()
+    );
+  });
+
   test.each([
-    ['404', statusResponse(404, 'Not Found')],
     ['500', statusResponse(500, 'Internal Server Error')],
     ['non-JSON', statusResponse(200, '<html>')],
     ['null body', statusResponse(200, null)],
     ['missing status', statusResponse(200, {})]
   ])(
-    'marks the run as unknown and notifies on %s response',
+    'returns unknown without updating the catalogue on %s response',
     async (_, resp) => {
       mockExternalService.mockResolvedValueOnce(resp);
 
       expect(await checkWorkflowRunStatus(run, settings)).toEqual({
         phase: ''
       });
-      expect(mockUpdateStatus.mock.calls).toEqual([[run.url, { phase: '' }]]);
+      expect(mockUpdateStatus).not.toHaveBeenCalled();
       expect(mockNotificationEmit).toHaveBeenCalledWith(
         expect.stringContaining('Could not get workflow status'),
         'error',
@@ -131,11 +141,11 @@ describe('checkWorkflowRunStatus', () => {
     }
   );
 
-  test('marks the run as unknown when the request fails', async () => {
+  test('returns unknown without updating the catalogue when the request fails', async () => {
     mockExternalService.mockRejectedValueOnce(new Error('network'));
 
     expect(await checkWorkflowRunStatus(run, settings)).toEqual({ phase: '' });
-    expect(mockUpdateStatus).toHaveBeenCalledWith(run.url, { phase: '' });
+    expect(mockUpdateStatus).not.toHaveBeenCalled();
   });
 
   test('does not update the catalogue without a run record', async () => {
