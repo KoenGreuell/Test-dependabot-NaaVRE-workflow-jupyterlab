@@ -81,7 +81,7 @@ function getNodeHeight(node: INode) {
     Object.values(node.ports).filter(port => port.type === 'right').length
   );
   const portHeightPx = 26;
-  return `${(maxPortsCount + 2) * portHeightPx}px`;
+  return `${maxPortsCount * portHeightPx}px`;
 }
 
 export const DraftNode = React.forwardRef(
