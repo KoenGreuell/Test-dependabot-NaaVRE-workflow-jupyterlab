@@ -69,7 +69,6 @@ const extension: JupyterFrontEndPlugin<void> = {
     console.log(
       'JupyterLab extension @naavre/workflow-jupyterlab is activated!'
     );
-    Commands.addCommands(app.commands, app.shell, browserFactory, FACTORY);
 
     if (launcher) {
       launcher.add({
@@ -132,6 +131,12 @@ const extension: JupyterFrontEndPlugin<void> = {
     if (restorer) {
       restorer.add(workflowRunsWidget, workflowRunsWidget.id);
     }
+    Commands.addCommands(
+      app.commands,
+      browserFactory,
+      FACTORY,
+      workflowRunsWidget
+    );
 
     // Load settings
     function loadSettings(settings: ISettingRegistry.ISettings): void {

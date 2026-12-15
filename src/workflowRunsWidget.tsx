@@ -21,6 +21,7 @@ export class WorkflowRunsWidget
   private _settings: ISettings = {};
   private _shown = false;
   private _refreshKey = 0;
+  private _flashKey = 0;
   private _shell: JupyterFrontEnd.IShell;
 
   constructor(shell: JupyterFrontEnd.IShell) {
@@ -38,7 +39,12 @@ export class WorkflowRunsWidget
   }
 
   activateWidget() {
+    const wasShown = this._shown;
     this._shell.activateById(this.id);
+    if (wasShown) {
+      this._flashKey += 1;
+      this.update();
+    }
   }
 
   reload() {
@@ -60,7 +66,7 @@ export class WorkflowRunsWidget
     }
     return (
       <SettingsContext.Provider value={this._settings}>
-        <WorkflowRunsSideBar key={this._refreshKey} />
+        <WorkflowRunsSideBar key={this._refreshKey} flashKey={this._flashKey} />
       </SettingsContext.Provider>
     );
   }

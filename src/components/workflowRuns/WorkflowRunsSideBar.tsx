@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
+import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
@@ -146,7 +147,7 @@ function WorkflowRunItem({ run: fetchedRun }: { run: IArgoWorkflowRun }) {
   );
 }
 
-export function WorkflowRunsSideBar() {
+export function WorkflowRunsSideBar({ flashKey = 0 }: { flashKey?: number }) {
   const settings = useContext(SettingsContext);
   const {
     setUrl,
@@ -163,12 +164,31 @@ export function WorkflowRunsSideBar() {
     <ThemeProvider theme={theme}>
       <div
         style={{
+          position: 'relative',
           display: 'flex',
           flexDirection: 'column',
           height: '100%',
           background: 'var(--jp-layout-color1)'
         }}
       >
+        {flashKey > 0 && (
+          <Box
+            key={flashKey}
+            sx={{
+              '@keyframes naavre-workflow-runs-flash': {
+                from: { opacity: 1 },
+                to: { opacity: 0 }
+              },
+              position: 'absolute',
+              inset: 0,
+              zIndex: 1,
+              pointerEvents: 'none',
+              backgroundColor: 'var(--jp-brand-color3)',
+              opacity: 0,
+              animation: 'naavre-workflow-runs-flash 1s ease-out'
+            }}
+          />
+        )}
         <div
           style={{
             display: 'flex',
