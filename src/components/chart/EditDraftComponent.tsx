@@ -8,7 +8,7 @@ export function EditDraftComponent({ onClick }: { onClick: () => void }) {
     <Tooltip title="Edit draft component">
       <IconButton
         aria-label="Edit draft component"
-        size="small"
+        sx={{ width: '40px', marginLeft: '-8px' }}
         onClick={event => {
           event.stopPropagation();
           onClick();

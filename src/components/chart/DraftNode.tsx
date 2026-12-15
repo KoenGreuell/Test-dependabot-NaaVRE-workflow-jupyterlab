@@ -71,8 +71,8 @@ function DraftNodeTitle({
         <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
           draft
         </Typography>
-        {userIsOwner && <EditDraftComponent onClick={onEditDraftComponent} />}
       </Stack>
+      {userIsOwner && <EditDraftComponent onClick={onEditDraftComponent} />}
     </div>
   );
 }
