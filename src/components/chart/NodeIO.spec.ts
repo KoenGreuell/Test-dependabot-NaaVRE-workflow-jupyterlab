@@ -1,5 +1,9 @@
 import { chart as mockChart } from '../../mocks/chart';
-import { deleteSelectedNodeIO, updateSelectedNodeIO } from './NodeIO';
+import {
+  deleteSelectedNodeIO,
+  updateDraftComponentDefinition,
+  updateSelectedNodeIO
+} from './NodeIO';
 
 describe('updateSelectedNodeIO', () => {
   it('updates a draft input name and type while preserving its link', () => {
@@ -78,5 +82,71 @@ describe('deleteSelectedNodeIO', () => {
     expect(
       updatedChart?.links['5e0433e2-efbf-49c9-aec1-3b14e1c9fca5']
     ).toBeUndefined();
+  });
+});
+
+describe('updateDraftComponentDefinition', () => {
+  it('updates component metadata and IO while preserving renamed links', () => {
+    const nodeId = '9862c7b5-d539-40ab-8403-2bf660487df6';
+    const node = mockChart.nodes[nodeId];
+    const chart = {
+      ...mockChart,
+      nodes: {
+        ...mockChart.nodes,
+        [nodeId]: {
+          ...node,
+          properties: {
+            ...node.properties,
+            cell: {
+              ...node.properties.cell,
+              owner: 'test-owner',
+              is_draft: true
+            }
+          }
+        }
+      }
+    };
+
+    const updatedChart = updateDraftComponentDefinition(chart, nodeId, {
+      title: 'Updated splitter',
+      description: 'Updated description',
+      inputs: [
+        {
+          name: 'renamed_input',
+          type: 'float',
+          originalName: 'splitter_source'
+        }
+      ],
+      outputs: [{ name: 'new_output', type: 'str' }]
+    });
+
+    const updatedNode = updatedChart?.nodes[nodeId];
+    expect(updatedNode?.properties.cell).toMatchObject({
+      title: 'Updated splitter',
+      description: 'Updated description',
+      inputs: [{ name: 'renamed_input', type: 'float' }],
+      outputs: [{ name: 'new_output', type: 'str' }]
+    });
+    expect(updatedNode?.ports.renamed_input).toMatchObject({
+      id: 'renamed_input',
+      type: 'left'
+    });
+    expect(updatedNode?.ports.new_output).toMatchObject({
+      id: 'new_output',
+      type: 'right'
+    });
+    expect(updatedNode?.ports.splitter_source).toBeUndefined();
+    expect(updatedNode?.ports.splitter_target).toBeUndefined();
+    expect(
+      updatedChart?.links['5e0433e2-efbf-49c9-aec1-3b14e1c9fca5'].to
+    ).toEqual({ nodeId, portId: 'renamed_input' });
+    expect(
+      Object.values(updatedChart?.links ?? {}).some(
+        link =>
+          (link.from.nodeId === nodeId &&
+            link.from.portId === 'splitter_target') ||
+          (link.to.nodeId === nodeId && link.to.portId === 'splitter_target')
+      )
+    ).toBe(false);
   });
 });
