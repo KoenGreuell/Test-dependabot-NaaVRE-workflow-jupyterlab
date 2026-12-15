@@ -100,7 +100,7 @@ export class Composer extends React.Component<IProps, IState> {
     super(props);
     this.containerRef = createRef();
     this.NodeCustom = nodeCustomFactory(this.setSelectedNodeTitle);
-    this.PortCustom = portCustomFactory(this.setSelectedNodeIO);
+    this.PortCustom = portCustomFactory();
   }
 
   chartStateActions = mapValues(

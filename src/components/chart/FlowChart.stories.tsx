@@ -36,13 +36,7 @@ function FlowChartStory() {
     () => nodeCustomFactory(nodeId => setSelectedNodeTitle(nodeId)),
     []
   );
-  const Port = useMemo(
-    () =>
-      portCustomFactory((nodeId, direction, name) =>
-        setSelectedNodeIO({ nodeId, direction, name })
-      ),
-    []
-  );
+  const Port = useMemo(() => portCustomFactory(), []);
   const chartStateActions = mapValues(
     actions,
     (func: any) =>
