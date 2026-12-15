@@ -13,21 +13,11 @@ import { nodeInnerCustomFactory } from './NodeInnerCustom';
 import { portCustomFactory } from './PortCustom';
 import { LinkCustom } from './LinkCustom';
 import { IChart, IChartParam, validateLink } from '../../utils/chart';
-import { NodeIODialog } from './NodeIODialog';
-import { VariableType } from '../../naavre-common/types/NaaVRECatalogue/WorkflowCells';
-import {
-  deleteSelectedNodeIO,
-  ISelectedNodeIO,
-  updateDraftComponentDefinition,
-  updateSelectedNodeIO
-} from './NodeIO';
+import { updateDraftComponentDefinition } from './NodeIO';
 import { DraftComponentDialog } from './DraftComponentDialog';
 
 function FlowChartStory() {
   const [chart, setChart] = useState<IChart | null>(mockChart);
-  const [selectedNodeIO, setSelectedNodeIO] = useState<ISelectedNodeIO | null>(
-    null
-  );
   const [selectedNodeTitle, setSelectedNodeTitle] = useState<string | null>(
     null
   );
@@ -46,30 +36,6 @@ function FlowChartStory() {
         setChart(chart => ({ ...chart, ...newChart }));
       }
   ) as typeof actions;
-  const saveNodeIO = useCallback(
-    (name: string, type: VariableType) => {
-      if (selectedNodeIO === null) {
-        return;
-      }
-      setChart(currentChart =>
-        updateSelectedNodeIO(currentChart, selectedNodeIO, name, type)
-      );
-      setSelectedNodeIO(null);
-    },
-    [selectedNodeIO]
-  );
-  const deleteNodeIO = useCallback(() => {
-    if (selectedNodeIO === null) {
-      return;
-    }
-    setChart(currentChart =>
-      deleteSelectedNodeIO(currentChart, selectedNodeIO)
-    );
-    setSelectedNodeIO(null);
-  }, [selectedNodeIO]);
-  const selectedNode = selectedNodeIO
-    ? chart?.nodes[selectedNodeIO.nodeId]
-    : undefined;
   const saveDraftComponent = useCallback(
     (definition: Parameters<typeof updateDraftComponentDefinition>[2]) => {
       if (selectedNodeTitle === null) {
@@ -100,25 +66,6 @@ function FlowChartStory() {
           Port,
           Link: LinkCustom
         }}
-      />
-      <NodeIODialog
-        open={selectedNodeIO !== null}
-        direction={selectedNodeIO?.direction ?? null}
-        initialName={selectedNodeIO?.name ?? ''}
-        initialType={
-          selectedNodeIO
-            ? (selectedNode?.properties.cell[
-                selectedNodeIO.direction === 'input' ? 'inputs' : 'outputs'
-              ].find(variable => variable.name === selectedNodeIO.name)?.type ??
-              'str')
-            : 'str'
-        }
-        existingNames={Object.keys(selectedNode?.ports ?? {}).filter(
-          name => name !== selectedNodeIO?.name
-        )}
-        onClose={() => setSelectedNodeIO(null)}
-        onSave={saveNodeIO}
-        onDelete={deleteNodeIO}
       />
       <DraftComponentDialog
         open={selectedNodeTitle !== null}
