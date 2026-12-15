@@ -16,7 +16,11 @@ import { IChart, IChartParam, validateLink } from '../../utils/chart';
 import { NodeIODialog } from './NodeIODialog';
 import { NodeTitleDialog } from './NodeTitleDialog';
 import { VariableType } from '../../naavre-common/types/NaaVRECatalogue/WorkflowCells';
-import { ISelectedNodeIO, updateSelectedNodeIO } from './NodeIO';
+import {
+  deleteSelectedNodeIO,
+  ISelectedNodeIO,
+  updateSelectedNodeIO
+} from './NodeIO';
 
 function FlowChartStory() {
   const [chart, setChart] = useState<IChart | null>(mockChart);
@@ -63,6 +67,15 @@ function FlowChartStory() {
     },
     [selectedNodeIO]
   );
+  const deleteNodeIO = useCallback(() => {
+    if (selectedNodeIO === null) {
+      return;
+    }
+    setChart(currentChart =>
+      deleteSelectedNodeIO(currentChart, selectedNodeIO)
+    );
+    setSelectedNodeIO(null);
+  }, [selectedNodeIO]);
   const selectedNode = selectedNodeIO
     ? chart?.nodes[selectedNodeIO.nodeId]
     : undefined;
@@ -130,6 +143,7 @@ function FlowChartStory() {
         )}
         onClose={() => setSelectedNodeIO(null)}
         onSave={saveNodeIO}
+        onDelete={deleteNodeIO}
       />
       <NodeTitleDialog
         open={selectedNodeTitle !== null}

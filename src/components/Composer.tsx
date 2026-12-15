@@ -39,7 +39,11 @@ import {
 } from '../utils/catalog';
 import { IUserInfo } from '../hooks/use-user-info';
 
-import { ISelectedNodeIO, updateSelectedNodeIO } from './chart/NodeIO';
+import {
+  deleteSelectedNodeIO,
+  ISelectedNodeIO,
+  updateSelectedNodeIO
+} from './chart/NodeIO';
 
 interface ISelectedNodeTitle {
   nodeId: string;
@@ -223,6 +227,27 @@ export class Composer extends React.Component<IProps, IState> {
       type
     );
     if (updatedChart !== null) {
+      this.setChart(updatedChart);
+      const updatedCell =
+        updatedChart.nodes[selectedNodeIO.nodeId]?.properties.cell;
+      if (updatedCell?.is_draft === true) {
+        void this.saveDraftCellToCatalogue(
+          selectedNodeIO.nodeId,
+          updatedCell
+        ).catch(() => undefined);
+      }
+    }
+    this.setState({ selectedNodeIO: null });
+  };
+
+  onDeleteNodeIO = () => {
+    const selectedNodeIO = this.state.selectedNodeIO;
+    if (selectedNodeIO === null) {
+      return;
+    }
+
+    const updatedChart = deleteSelectedNodeIO(this.state.chart, selectedNodeIO);
+    if (updatedChart !== null && updatedChart !== this.state.chart) {
       this.setChart(updatedChart);
       const updatedCell =
         updatedChart.nodes[selectedNodeIO.nodeId]?.properties.cell;
@@ -469,6 +494,7 @@ export class Composer extends React.Component<IProps, IState> {
                 }
                 onClose={() => this.setState({ selectedNodeIO: null })}
                 onSave={this.onSaveNodeIO}
+                onDelete={this.onDeleteNodeIO}
               />
               <NodeTitleDialog
                 open={this.state.selectedNodeTitle !== null}

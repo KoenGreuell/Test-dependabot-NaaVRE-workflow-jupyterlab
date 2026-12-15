@@ -24,7 +24,8 @@ export function NodeIODialog({
   initialName = '',
   initialType = 'str',
   onClose,
-  onSave
+  onSave,
+  onDelete
 }: {
   open: boolean;
   direction: NodeIODirection | null;
@@ -33,6 +34,7 @@ export function NodeIODialog({
   initialType?: VariableType;
   onClose: () => void;
   onSave: (name: string, type: VariableType) => void;
+  onDelete: () => void;
 }) {
   const [name, setName] = useState('');
   const [type, setType] = useState<VariableType>('str');
@@ -93,6 +95,11 @@ export function NodeIODialog({
         </Stack>
       </DialogContent>
       <DialogActions>
+        {initialName && (
+          <Button color="error" onClick={onDelete}>
+            DELETE
+          </Button>
+        )}
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="contained"

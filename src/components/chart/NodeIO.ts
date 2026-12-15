@@ -84,6 +84,7 @@ export function updateSelectedNodeIO(
       }
     };
   }
+
   const updatedNode = {
     ...node,
     properties: {
@@ -122,6 +123,76 @@ export function updateSelectedNodeIO(
     nodes: {
       ...chart.nodes,
       [node.id]: updatedNode
+    }
+  };
+}
+
+export function deleteSelectedNodeIO(
+  chart: IChart | null,
+  selectedNodeIO: ISelectedNodeIO
+): IChart | null {
+  if (chart === null) {
+    return chart;
+  }
+
+  const node = chart.nodes[selectedNodeIO.nodeId];
+  if (node === undefined) {
+    console.error(
+      `Cannot delete variable from missing node: ${selectedNodeIO.nodeId}`
+    );
+    return chart;
+  }
+  if (selectedNodeIO.name === undefined) {
+    console.error('Cannot delete variable without a name');
+    return chart;
+  }
+
+  const variablesKey =
+    selectedNodeIO.direction === 'input' ? 'inputs' : 'outputs';
+  const variables = node.properties.cell[variablesKey];
+  if (!variables.some(variable => variable.name === selectedNodeIO.name)) {
+    console.error(
+      `Cannot delete missing ${selectedNodeIO.direction}: ${selectedNodeIO.name}`
+    );
+    return chart;
+  }
+  if (node.ports[selectedNodeIO.name] === undefined) {
+    console.error(
+      `Cannot delete missing port: ${selectedNodeIO.name} on node ${node.id}`
+    );
+    return chart;
+  }
+
+  const updatedPorts = { ...node.ports };
+  delete updatedPorts[selectedNodeIO.name];
+  return {
+    ...chart,
+    links: Object.fromEntries(
+      Object.entries(chart.links).filter(
+        ([, link]) =>
+          !(
+            (link.from.nodeId === node.id &&
+              link.from.portId === selectedNodeIO.name) ||
+            (link.to.nodeId === node.id &&
+              link.to.portId === selectedNodeIO.name)
+          )
+      )
+    ),
+    nodes: {
+      ...chart.nodes,
+      [node.id]: {
+        ...node,
+        properties: {
+          ...node.properties,
+          cell: {
+            ...node.properties.cell,
+            [variablesKey]: variables.filter(
+              variable => variable.name !== selectedNodeIO.name
+            )
+          }
+        },
+        ports: updatedPorts
+      }
     }
   };
 }
