@@ -5,17 +5,34 @@ import Typography from '@mui/material/Typography';
 
 export function TooltipOverflowLabel({
   label,
-  variant
+  variant,
+  maxLines = 1
 }: {
   label: string;
   variant?: TypographyVariant;
+  maxLines?: number;
 }) {
   const [isOverflowed, setIsOverflow] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    ref.current &&
-      setIsOverflow(ref.current.scrollWidth > ref.current.clientWidth);
-  }, []);
+    const element = ref.current;
+    if (element === null) {
+      return;
+    }
+
+    const checkOverflow = () => {
+      setIsOverflow(
+        maxLines > 1
+          ? element.scrollHeight > element.clientHeight
+          : element.scrollWidth > element.clientWidth
+      );
+    };
+
+    checkOverflow();
+    const resizeObserver = new ResizeObserver(checkOverflow);
+    resizeObserver.observe(element);
+    return () => resizeObserver.disconnect();
+  }, [label, maxLines]);
 
   return (
     <Tooltip
@@ -29,8 +46,16 @@ export function TooltipOverflowLabel({
         ref={ref}
         sx={{
           overflow: 'hidden',
-          whiteSpace: 'nowrap',
-          textOverflow: 'ellipsis'
+          ...(maxLines > 1
+            ? {
+                display: '-webkit-box',
+                WebkitBoxOrient: 'vertical',
+                WebkitLineClamp: maxLines
+              }
+            : {
+                whiteSpace: 'nowrap',
+                textOverflow: 'ellipsis'
+              })
         }}
       >
         {label}
