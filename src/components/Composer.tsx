@@ -18,7 +18,7 @@ import { theme } from '../Theme';
 import { SettingsContext } from '../settings';
 import { nodeCustomFactory } from './chart/DraftNode';
 import { nodeInnerCustomFactory } from './chart/NodeInnerCustom';
-import { portCustomFactory } from './chart/PortCustom';
+import { portCustomFactory, PortsCustom } from './chart/PortCustom';
 import { LinkCustom } from './chart/LinkCustom';
 import { ChartElementEditor } from './chart/ChartElementEditor';
 import {
@@ -388,6 +388,7 @@ export class Composer extends React.Component<IProps, IState> {
                     this.state.chart,
                     this.setSelectedChartParam
                   ),
+                  Ports: PortsCustom,
                   Port: this.PortCustom,
                   Link: LinkCustom
                 }}

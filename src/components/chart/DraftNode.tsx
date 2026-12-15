@@ -10,6 +10,7 @@ import { TooltipOverflowLabel } from '../common/TooltipOverflowLabel';
 import { NodeCustom } from './NodeCustom';
 import { EditDraftComponent } from './EditDraftComponent';
 import { UserInfoContext } from '../cells/UserInfoContext';
+import { PORT_HEIGHT_PX } from './portLayout';
 
 const DraftNodeContainer = styled.div<{ width: string; height: string }>`
   position: absolute;
@@ -76,12 +77,8 @@ function DraftNodeTitle({
 }
 
 function getNodeHeight(node: INode) {
-  const maxPortsCount = Math.max(
-    Object.values(node.ports).filter(port => port.type === 'left').length,
-    Object.values(node.ports).filter(port => port.type === 'right').length
-  );
-  const portHeightPx = 26;
-  return `${maxPortsCount * portHeightPx}px`;
+  const portsCount = Object.values(node.ports).length;
+  return `${portsCount * PORT_HEIGHT_PX + 15}px`;
 }
 
 export const DraftNode = React.forwardRef(

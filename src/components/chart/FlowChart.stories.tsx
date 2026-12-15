@@ -10,7 +10,7 @@ import {
 import { chart as mockChart } from '../../mocks/chart';
 import { nodeCustomFactory } from './DraftNode';
 import { nodeInnerCustomFactory } from './NodeInnerCustom';
-import { portCustomFactory } from './PortCustom';
+import { portCustomFactory, PortsCustom } from './PortCustom';
 import { LinkCustom } from './LinkCustom';
 import { IChart, IChartParam, validateLink } from '../../utils/chart';
 import { updateDraftComponentDefinition } from './NodeIO';
@@ -63,6 +63,7 @@ function FlowChartStory() {
         Components={{
           Node: Node as React.FunctionComponent<INodeDefaultProps>,
           NodeInner: nodeInnerCustomFactory(chart, setSelectedChartParam),
+          Ports: PortsCustom,
           Port,
           Link: LinkCustom
         }}
