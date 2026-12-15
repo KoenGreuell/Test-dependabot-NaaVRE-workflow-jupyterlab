@@ -7,8 +7,6 @@ import { Typography } from '@mui/material';
 import { ICell } from '../../naavre-common/types/NaaVRECatalogue/WorkflowCells';
 import { INode } from '../../utils/chart';
 import { TooltipOverflowLabel } from '../common/TooltipOverflowLabel';
-import { ButtonAddIO } from './ButtonAddIO';
-import { NodeIODirection } from './NodeIODialog';
 import { NodeCustom } from './NodeCustom';
 import { EditDraftComponent } from './EditDraftComponent';
 import { UserInfoContext } from '../cells/UserInfoContext';
@@ -83,13 +81,7 @@ function getNodeHeight(node: INode) {
     Object.values(node.ports).filter(port => port.type === 'right').length
   );
   const portHeightPx = 26;
-  return `${(maxPortsCount + 2) * portHeightPx}px`;
-}
-
-function getBottomPortPosition(node: INode, side: 'left' | 'right') {
-  return Object.values(node.ports)
-    .filter(port => port.type === side && port.position !== undefined)
-    .sort((a, b) => (b.position?.y ?? 0) - (a.position?.y ?? 0))[0]?.position;
+  return `${maxPortsCount * portHeightPx}px`;
 }
 
 export const DraftNode = React.forwardRef(
@@ -97,12 +89,10 @@ export const DraftNode = React.forwardRef(
     {
       node,
       children,
-      onAddIO,
       onEditDraftComponent,
       ...otherProps
     }: INodeDefaultProps & {
       node: INode;
-      onAddIO: (nodeId: string, direction: NodeIODirection) => void;
       onEditDraftComponent: (nodeId: string) => void;
     },
     ref: ForwardedRef<HTMLDivElement>
@@ -119,10 +109,6 @@ export const DraftNode = React.forwardRef(
       );
     }
 
-    const insertInputButtonY =
-      (getBottomPortPosition(node, 'left')?.y ?? 0) + 5;
-    const insertOutputButtonY =
-      (getBottomPortPosition(node, 'right')?.y ?? 0) + 5;
     const width = node.type !== 'workflow-cell' ? '200px' : '250px';
 
     return (
@@ -137,22 +123,6 @@ export const DraftNode = React.forwardRef(
           userIsOwner={userIsOwner}
           onEditDraftComponent={() => onEditDraftComponent(node.id)}
         />
-        {userIsOwner && (
-          <>
-            <ButtonAddIO
-              ariaLabel="Add input"
-              title="Add input"
-              style={{ left: '5%', top: insertInputButtonY }}
-              onClick={() => onAddIO(node.id, 'input')}
-            />
-            <ButtonAddIO
-              ariaLabel="Add output"
-              title="Add output"
-              style={{ right: '5%', top: insertOutputButtonY }}
-              onClick={() => onAddIO(node.id, 'output')}
-            />
-          </>
-        )}
         {children}
       </DraftNodeContainer>
     );
@@ -160,7 +130,6 @@ export const DraftNode = React.forwardRef(
 );
 
 export function nodeCustomFactory(
-  onAddIO: (nodeId: string, direction: NodeIODirection) => void,
   onEditDraftComponent: (nodeId: string) => void
 ) {
   return React.forwardRef(
@@ -170,7 +139,6 @@ export function nodeCustomFactory(
     ) => (
       <DraftNode
         node={node}
-        onAddIO={onAddIO}
         onEditDraftComponent={onEditDraftComponent}
         ref={ref}
         {...otherProps}

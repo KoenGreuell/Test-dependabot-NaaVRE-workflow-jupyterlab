@@ -1,14 +1,6 @@
-import React, { CSSProperties, ReactNode, useContext } from 'react';
+import React, { CSSProperties, ReactNode } from 'react';
 import Tooltip from '@mui/material/Tooltip';
 import { IPortDefaultProps } from '@mrblenny/react-flow-chart';
-import { NodeIODirection } from './NodeIODialog';
-import { UserInfoContext } from '../cells/UserInfoContext';
-
-type EditNodeIO = (
-  nodeId: string,
-  direction: NodeIODirection,
-  name: string
-) => void;
 
 function PortDefaultOuter({ children }: { children: ReactNode }) {
   return (
@@ -60,51 +52,20 @@ function PortLabel({ children }: { children: ReactNode }) {
   );
 }
 
-function PortCustomElement(
-  props: IPortDefaultProps & { onEditIO?: EditNodeIO }
-) {
+function PortCustomElement(props: IPortDefaultProps) {
   const isSpecialNode =
     props.port.properties.parentNodeType !== 'workflow-cell';
-  const isDraft = props.port.properties.parentNodeIsDraft === true;
-  const userinfo = useContext(UserInfoContext);
-  const isOwner =
-    props.port.properties.parentNodeOwner === userinfo.preferred_username;
-  const direction: NodeIODirection =
-    props.port.type === 'left' ? 'input' : 'output';
 
   const positionStyle = props.port.type === 'left' ? { left: 0 } : { right: 0 };
 
   return (
     <PortDefaultOuter>
-      <Tooltip
-        title={
-          isDraft && isOwner
-            ? `Edit ${direction} "${props.port.id}"`
-            : props.port.id
-        }
-        placement="bottom"
-        arrow
-      >
+      <Tooltip title={props.port.id} placement="bottom" arrow>
         <div
           style={{
             position: 'absolute',
             display: 'flex',
             ...positionStyle
-          }}
-          onClick={event => {
-            if (!isDraft || !isOwner || props.onEditIO === undefined) {
-              return;
-            }
-            const nodeId =
-              event.currentTarget.closest<HTMLElement>('[data-node-id]')
-                ?.dataset.nodeId;
-            if (nodeId === undefined) {
-              console.error(
-                `Cannot edit port without a node ID: ${props.port.id}`
-              );
-              return;
-            }
-            props.onEditIO(nodeId, direction, props.port.id);
           }}
         >
           {isSpecialNode ? (
@@ -129,7 +90,6 @@ function PortCustomElement(
 export const PortCustom = (props: IPortDefaultProps) =>
   PortCustomElement(props);
 
-export function portCustomFactory(onEditIO: EditNodeIO) {
-  return (props: IPortDefaultProps) =>
-    PortCustomElement({ ...props, onEditIO });
+export function portCustomFactory() {
+  return (props: IPortDefaultProps) => PortCustomElement(props);
 }

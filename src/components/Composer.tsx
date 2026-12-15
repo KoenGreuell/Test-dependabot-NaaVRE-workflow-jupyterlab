@@ -12,10 +12,7 @@ import {
   INodeDefaultProps
 } from '@mrblenny/react-flow-chart';
 
-import {
-  ICell,
-  VariableType
-} from '../naavre-common/types/NaaVRECatalogue/WorkflowCells';
+import { ICell } from '../naavre-common/types/NaaVRECatalogue/WorkflowCells';
 import { IChart, IChartParam, validateLink } from '../utils/chart';
 import { theme } from '../Theme';
 import { SettingsContext } from '../settings';
@@ -31,7 +28,6 @@ import {
 import { CellsSideBar } from './cells/CellsSideBar';
 import { CellPopup } from './cells/CellPopup';
 import { NodeParamValueDialog } from './chart/NodeParamValue';
-import { NodeIODialog, NodeIODirection } from './chart/NodeIODialog';
 import { DraftComponentDialog } from './chart/DraftComponentDialog';
 import { IDraftComponentDefinition } from './chart/DraftComponentDialog';
 import {
@@ -40,12 +36,7 @@ import {
 } from '../utils/catalog';
 import { IUserInfo } from '../hooks/use-user-info';
 
-import {
-  deleteSelectedNodeIO,
-  ISelectedNodeIO,
-  updateDraftComponentDefinition,
-  updateSelectedNodeIO
-} from './chart/NodeIO';
+import { updateDraftComponentDefinition } from './chart/NodeIO';
 
 interface ISelectedNodeTitle {
   nodeId: string;
@@ -65,7 +56,6 @@ export interface IState {
   selectedCellInList: ICell | null;
   selectedCellNode: HTMLDivElement | null;
   selectedChartParam: IChartParam | null;
-  selectedNodeIO: ISelectedNodeIO | null;
   selectedNodeTitle: ISelectedNodeTitle | null;
   workflowActionDialog: IWorkflowActionDialogState;
   draftCellSaveError: string | null;
@@ -77,7 +67,6 @@ export const DefaultState: IState = {
   selectedCellInList: null,
   selectedCellNode: null,
   selectedChartParam: null,
-  selectedNodeIO: null,
   selectedNodeTitle: null,
   workflowActionDialog: {
     open: false,
@@ -99,11 +88,8 @@ export class Composer extends React.Component<IProps, IState> {
   constructor(props: IProps) {
     super(props);
     this.containerRef = createRef();
-    this.NodeCustom = nodeCustomFactory(
-      this.setSelectedNodeIO,
-      this.setSelectedNodeTitle
-    );
-    this.PortCustom = portCustomFactory(this.setSelectedNodeIO);
+    this.NodeCustom = nodeCustomFactory(this.setSelectedNodeTitle);
+    this.PortCustom = portCustomFactory();
   }
 
   chartStateActions = mapValues(
@@ -204,63 +190,8 @@ export class Composer extends React.Component<IProps, IState> {
     });
   };
 
-  setSelectedNodeIO = (
-    nodeId: string,
-    direction: NodeIODirection,
-    name?: string
-  ) => {
-    this.setState({ selectedNodeIO: { nodeId, direction, name } });
-  };
-
   setSelectedNodeTitle = (nodeId: string) => {
     this.setState({ selectedNodeTitle: { nodeId } });
-  };
-
-  onSaveNodeIO = (name: string, type: VariableType) => {
-    const selectedNodeIO = this.state.selectedNodeIO;
-    if (selectedNodeIO === null) {
-      return;
-    }
-
-    const updatedChart = updateSelectedNodeIO(
-      this.state.chart,
-      selectedNodeIO,
-      name,
-      type
-    );
-    if (updatedChart !== null) {
-      this.setChart(updatedChart);
-      const updatedCell =
-        updatedChart.nodes[selectedNodeIO.nodeId]?.properties.cell;
-      if (updatedCell?.is_draft === true) {
-        void this.saveDraftCellToCatalogue(
-          selectedNodeIO.nodeId,
-          updatedCell
-        ).catch(() => undefined);
-      }
-    }
-    this.setState({ selectedNodeIO: null });
-  };
-
-  onDeleteNodeIO = () => {
-    const selectedNodeIO = this.state.selectedNodeIO;
-    if (selectedNodeIO === null) {
-      return;
-    }
-
-    const updatedChart = deleteSelectedNodeIO(this.state.chart, selectedNodeIO);
-    if (updatedChart !== null && updatedChart !== this.state.chart) {
-      this.setChart(updatedChart);
-      const updatedCell =
-        updatedChart.nodes[selectedNodeIO.nodeId]?.properties.cell;
-      if (updatedCell?.is_draft === true) {
-        void this.saveDraftCellToCatalogue(
-          selectedNodeIO.nodeId,
-          updatedCell
-        ).catch(() => undefined);
-      }
-    }
-    this.setState({ selectedNodeIO: null });
   };
 
   saveDraftCellToCatalogue = (nodeId: string, cell: ICell) => {
@@ -474,36 +405,6 @@ export class Composer extends React.Component<IProps, IState> {
                 setChart={this.setChart}
                 chartParam={this.state.selectedChartParam}
                 setSelectedChartParam={this.setSelectedChartParam}
-              />
-              <NodeIODialog
-                open={this.state.selectedNodeIO !== null}
-                direction={this.state.selectedNodeIO?.direction ?? null}
-                initialName={this.state.selectedNodeIO?.name ?? ''}
-                initialType={
-                  this.state.selectedNodeIO
-                    ? (this.state.chart.nodes[
-                        this.state.selectedNodeIO.nodeId
-                      ]?.properties.cell[
-                        this.state.selectedNodeIO.direction === 'input'
-                          ? 'inputs'
-                          : 'outputs'
-                      ].find(
-                        variable =>
-                          variable.name === this.state.selectedNodeIO?.name
-                      )?.type ?? 'str')
-                    : 'str'
-                }
-                existingNames={
-                  this.state.selectedNodeIO
-                    ? Object.keys(
-                        this.state.chart.nodes[this.state.selectedNodeIO.nodeId]
-                          ?.ports ?? {}
-                      ).filter(name => name !== this.state.selectedNodeIO?.name)
-                    : []
-                }
-                onClose={() => this.setState({ selectedNodeIO: null })}
-                onSave={this.onSaveNodeIO}
-                onDelete={this.onDeleteNodeIO}
               />
               <DraftComponentDialog
                 open={this.state.selectedNodeTitle !== null}
