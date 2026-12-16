@@ -2,6 +2,48 @@
 
 <!-- <START NEW CHANGELOG ENTRY> -->
 
+## 0.6.6
+
+([Full Changelog](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/compare/v0.6.5...3d4e83cd0735953ce4c5a097993a15821533bb0e))
+
+### Enhancements made
+
+- Design draft workflows
+  - 263 remove previous draft component canvas crud buttons [#265](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/265) ([@KoenGreuell](https://github.com/KoenGreuell))
+  - 257 edit title and io in a single dialog [#258](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/258) ([@KoenGreuell](https://github.com/KoenGreuell))
+  - Add delete IO action [#256](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/256) ([@KoenGreuell](https://github.com/KoenGreuell))
+  - Show the Add IO buttons for WF components owned by the user [#252](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/252) ([@KoenGreuell](https://github.com/KoenGreuell))
+  - 221 modify existing input and output names of a draft component [#251](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/251) ([@KoenGreuell](https://github.com/KoenGreuell), [@gpelouze](https://github.com/gpelouze))
+- Show the workflow components descriptoin
+  - Don't copy the cell.title into the description field. [#261](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/261) ([@KoenGreuell](https://github.com/KoenGreuell))
+- Add workflow runs to the catalogue and show list [#260](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/260) ([@gpelouze](https://github.com/gpelouze))
+- Increase the number of characters shown on component's title and input/output
+  - 266 increase space for the title and io of components on the canvas [#267](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/267) ([@KoenGreuell](https://github.com/KoenGreuell))
+
+### Bugs fixed
+
+- 200 the set maximum splits button requires double clicking [#268](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/268) ([@KoenGreuell](https://github.com/KoenGreuell))
+- Restore component sharing in the experiment manager
+  - CellShareDialog.tsx sends the latest shared_with_scopes on apply [#249](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/249) ([@KoenGreuell](https://github.com/KoenGreuell))
+- Design draft workflows
+  - 224 validate user owns the component [#244](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/244) ([@KoenGreuell](https://github.com/KoenGreuell), [@gpelouze](https://github.com/gpelouze))
+
+### Maintenance and upkeep improvements
+
+- remove youtube link from ui-tests/README.md [#264](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/264) ([@gpelouze](https://github.com/gpelouze))
+- Bump brace-expansion from 1.1.16 to 1.1.22 [#243](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/pull/243) ([@gpelouze](https://github.com/gpelouze))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/graphs/contributors?from=2026-11-25&to=2026-12-15&type=c))
+
+@gpelouze ([activity](https://github.com/search?q=repo%3ANaaVRE%2FNaaVRE-workflow-jupyterlab+involves%3Agpelouze+updated%3A2026-11-25..2026-12-15&type=Issues)) | @KoenGreuell ([activity](https://github.com/search?q=repo%3ANaaVRE%2FNaaVRE-workflow-jupyterlab+involves%3AKoenGreuell+updated%3A2026-11-25..2026-12-15&type=Issues))
+
+<!-- <END NEW CHANGELOG ENTRY> -->
+
 ## 0.6.5
 
 ([Full Changelog](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/compare/v0.6.5-alpha...4f8292ad661e0f58a03d8acf5bc8aabfafa5f68e))
@@ -30,8 +72,6 @@ See [our definition of contributors](https://github-activity.readthedocs.io/en/l
 ([GitHub contributors page for this release](https://github.com/NaaVRE/NaaVRE-workflow-jupyterlab/graphs/contributors?from=2026-10-13&to=2026-11-25&type=c))
 
 @gpelouze ([activity](https://github.com/search?q=repo%3ANaaVRE%2FNaaVRE-workflow-jupyterlab+involves%3Agpelouze+updated%3A2026-10-13..2026-11-25&type=Issues)) | @KoenGreuell ([activity](https://github.com/search?q=repo%3ANaaVRE%2FNaaVRE-workflow-jupyterlab+involves%3AKoenGreuell+updated%3A2026-10-13..2026-11-25&type=Issues))
-
-<!-- <END NEW CHANGELOG ENTRY> -->
 
 ## 0.6.4
 
