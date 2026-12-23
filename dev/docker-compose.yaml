@@ -2,7 +2,7 @@ name: naavre-workflow-jl-dev
 
 services:
   workflow-service:
-    image: ghcr.io/naavre/naavre-workflow-service:v0.5.3
+    image: ghcr.io/naavre/naavre-workflow-service:v0.5.4
     ports:
       - "127.0.0.1:62438:8000"
     environment:
