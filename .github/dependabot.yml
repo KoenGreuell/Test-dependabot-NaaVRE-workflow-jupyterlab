@@ -1,7 +1,12 @@
 version: 2
 updates:
-  - package-ecosystem: docker
+  - package-ecosystem: "docker"
     directory: "/dev"
+    labels:
+      - "maintenance"
+    allow:
+      - dependency-name: naavre/naavre-workflow-service
+      - dependency-name: naavre/naavre-catalogue-service
     schedule:
       interval: daily
 
